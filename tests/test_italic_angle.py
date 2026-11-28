@@ -214,14 +214,40 @@ def test_the_real_second_measure_confirms_clean_sheared_stems(monkeypatch):
     assert FontStyleAnalyzer(f)._confirmed_stem_angle() == pytest.approx(-14.0, abs=0.4)
 
 
-def test_an_upright_font_whose_lean_is_an_axis_dial_is_written_as_zero(monkeypatch):
-    # TWK Burns: a rotation axis swings the lean from 15 to -15; Grotek Flatpak: a height axis flattens it to 0.
+def test_an_upright_default_on_a_lean_axis_is_written_as_zero(monkeypatch):
+    # Extendomatic: a slant axis, upright stems at the default, and an area statistic that read 6.96 on them.
     f = font(shear_degrees=15.0, glyphs=("H", "I", "N"), style="Regular")
     analyzer = FontStyleAnalyzer(f)
     monkeypatch.setattr(analyzer, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: 13.15)
     monkeypatch.setattr(analyzer, "_confirmed_stem_angle", lambda: 15.0)
-    monkeypatch.setattr(analyzer, "_lean_is_a_dial", lambda: True)
+    monkeypatch.setattr(analyzer, "_upright_default_on_a_lean_axis", lambda: True)
     assert analyzer.italic_angle == 0.0
+
+
+def test_a_default_that_leans_keeps_its_angle_even_on_a_lean_axis(monkeypatch):
+    # Blak: slnt default 16 at the end of its range, stems measure 15.97, the stored angle 16. Burns and Grotek likewise.
+    f = font(shear_degrees=16.0, glyphs=("H", "I", "N"), style="Regular")
+    analyzer = FontStyleAnalyzer(f)
+    monkeypatch.setattr(analyzer, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: 16.0)
+    monkeypatch.setattr(analyzer, "_confirmed_stem_angle", lambda: None)
+    monkeypatch.setattr(analyzer, "_upright_default_on_a_lean_axis", lambda: False)
+    assert analyzer.italic_angle == 16.0
+
+
+def test_the_real_check_does_not_call_a_leaning_default_upright(monkeypatch):
+    from FontCore import core_slant_measure
+
+    monkeypatch.setattr(core_slant_measure, "lean_axes", lambda font: {"slnt": 32.0})
+    f = font(shear_degrees=16.0, glyphs=("H", "I", "N"), style="Regular")
+    assert FontStyleAnalyzer(f)._upright_default_on_a_lean_axis() is False
+
+
+def test_the_real_check_calls_an_upright_default_on_a_lean_axis_upright(monkeypatch):
+    from FontCore import core_slant_measure
+
+    monkeypatch.setattr(core_slant_measure, "lean_axes", lambda font: {"slnt": 20.0})
+    f = font(shear_degrees=0.0, glyphs=("H", "I", "N"), style="Regular")
+    assert FontStyleAnalyzer(f)._upright_default_on_a_lean_axis() is True
 
 
 def test_an_upright_backslant_with_a_fixed_lean_keeps_its_angle(monkeypatch):
@@ -229,7 +255,7 @@ def test_an_upright_backslant_with_a_fixed_lean_keeps_its_angle(monkeypatch):
     analyzer = FontStyleAnalyzer(f)
     monkeypatch.setattr(analyzer, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: -3.08)
     monkeypatch.setattr(analyzer, "_confirmed_stem_angle", lambda: -7.98)
-    monkeypatch.setattr(analyzer, "_lean_is_a_dial", lambda: False)
+    monkeypatch.setattr(analyzer, "_upright_default_on_a_lean_axis", lambda: False)
     assert analyzer.italic_angle == -7.98
 
 
@@ -237,9 +263,9 @@ def test_an_italic_font_keeps_its_default_position_even_with_a_lean_axis(monkeyp
     f = font(shear_degrees=12.0, glyphs=("H", "I", "N"), style="Italic")
     analyzer = FontStyleAnalyzer(f)
     monkeypatch.setattr(analyzer, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: -12.0)
-    monkeypatch.setattr(analyzer, "_lean_is_a_dial", lambda: True)
+    monkeypatch.setattr(analyzer, "_upright_default_on_a_lean_axis", lambda: True)
     assert analyzer.italic_angle == -12.0
 
 
 def test_a_static_upright_font_is_not_a_dial():
-    assert FontStyleAnalyzer(font(shear_degrees=8.0, glyphs=("H", "I", "N"), style="Regular"))._lean_is_a_dial() is False
+    assert FontStyleAnalyzer(font(shear_degrees=8.0, glyphs=("H", "I", "N"), style="Regular"))._upright_default_on_a_lean_axis() is False

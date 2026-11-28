@@ -45,8 +45,8 @@ _NAME_IDS_STYLE = (1, 2, 4, 6, 16, 17)
 # the two agree and a designer's round number (-17.0) is not nudged to a measured -17.4.
 CONFIRMED_MOVE = 1.5
 
-# On a font decided Upright, an angle of at least this many degrees is zeroed when an axis moves the lean (see
-# _lean_is_a_dial); smaller ones are not worth the cost of instancing the font.
+# On a font decided Upright, an angle of at least this many degrees is zeroed when an axis moves the lean and the default
+# does not lean (see _upright_default_on_a_lean_axis); smaller ones are not worth the cost of instancing the font.
 UPRIGHT_DIAL_FLOOR = 1.0
 
 
@@ -178,21 +178,26 @@ class FontStyleAnalyzer:
         confirmed = self._confirmed_stem_angle()
         if confirmed is not None and abs(confirmed - angle) >= CONFIRMED_MOVE:
             angle = confirmed
-        if abs(angle) >= UPRIGHT_DIAL_FLOOR and not self.is_italic and self._lean_is_a_dial():
+        if abs(angle) >= UPRIGHT_DIAL_FLOOR and not self.is_italic and self._upright_default_on_a_lean_axis():
             return 0.0
         return angle
 
-    def _lean_is_a_dial(self) -> bool:
-        """True when a variable axis moves the stem lean (a rotation, slant or height axis, found by measuring both ends).
+    def _upright_default_on_a_lean_axis(self) -> bool:
+        """True when a variable axis moves the stem lean and the font's default outlines do not lean.
 
-        A font decided Upright whose lean is set by an axis is upright as shipped; the lean belongs to the axis. Where
-        the lean is fixed instead (a plain backslant script) the measured angle stands."""
+        A font whose lean is a dial and whose default stands upright is upright as shipped, so an angle that was read off
+        its letters (a noisy area statistic) or left over from another position of the dial is not its angle. Where the
+        default itself leans (a slant axis whose default is at its end, a fixed backslant) the lean at the default is the
+        angle and stays."""
         try:
-            from FontCore.core_slant_measure import lean_axes
+            from FontCore.core_slant_measure import UPRIGHT_LIMIT, lean_axes, measure_slant
 
-            return bool(lean_axes(self.font))
+            if not lean_axes(self.font):
+                return False
+            at_default = measure_slant(self.font).measured
         except Exception:
             return False
+        return at_default is None or abs(at_default) < UPRIGHT_LIMIT
 
     def _confirmed_stem_angle(self) -> Optional[float]:
         """The stem-edge lean when the stem edges agree among themselves and the centre line of a stem agrees with them.

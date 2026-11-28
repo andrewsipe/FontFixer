@@ -5,6 +5,12 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.3] - 2026-11-28
+
+### Fixed
+- 1.9.2 zeroed the italic angle of every Upright font that has a lean axis, including fonts that lean at their default. About 30 fonts were hit (PP Pangram Sans, Blak, Big Sauce, Varp, ABC UKR, F37 Grind and others): their stems measured 12 to 30 degrees at the default, matching the angle they already had, and the angle was zeroed anyway. The rule now zeroes only when an axis moves the lean AND the default outlines do not lean. A font that leans at its default keeps the lean at the default position (a slant axis whose default sits at its end, TWK Burns at 15, Grotek Flatpak at 34.7). Run FontFixer again on a folder that 1.9.2 touched to put those angles back.
+- The instancer's complaint about a font's own bad `avar` table is no longer printed while the lean axes are measured.
+
 ## [1.9.2] - 2026-11-28
 
 ### Changed
