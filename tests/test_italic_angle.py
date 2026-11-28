@@ -275,3 +275,25 @@ def test_an_upright_whose_stems_lean_is_noted_and_written_as_zero():
 def test_a_clean_italic_and_a_clean_upright_have_nothing_to_note():
     assert FontStyleAnalyzer(font(shear_degrees=12.0, glyphs=("H", "I", "N"), style="Italic")).slant_notes() == []
     assert FontStyleAnalyzer(font(shear_degrees=0.0, glyphs=("H", "I", "N"), style="Regular")).slant_notes() == []
+
+
+# ---- a shallow italic whose stem edges are too noisy to show it ------------------------------------------------
+
+def test_a_shallow_italic_is_kept_when_the_shape_and_the_centre_line_agree_the_edges_do_not(monkeypatch):
+    # Minerale: edges read 0 (spread 5 degrees, hairline strokes), shape -2.69, centre line -2.69.
+    from FontCore import core_slant_measure
+
+    f = font(shear_degrees=0.0, glyphs=("H", "I", "N"), style="Italic")
+    monkeypatch.setattr(core_slant_measure, "shape_slant", lambda font: -2.69)
+    monkeypatch.setattr(core_slant_measure, "stem_centre_lean", lambda font: -2.69)
+    a = FontStyleAnalyzer(f)
+    assert a._outlines_read_upright() is False
+
+
+def test_one_agreeing_measure_is_not_enough_to_keep_an_upright_reading(monkeypatch):
+    from FontCore import core_slant_measure
+
+    f = font(shear_degrees=0.0, glyphs=("H", "I", "N"), style="Italic")
+    monkeypatch.setattr(core_slant_measure, "shape_slant", lambda font: -2.69)
+    monkeypatch.setattr(core_slant_measure, "stem_centre_lean", lambda font: 0.1)
+    assert FontStyleAnalyzer(f)._outlines_read_upright() is True

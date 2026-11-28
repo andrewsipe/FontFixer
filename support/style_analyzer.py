@@ -365,7 +365,20 @@ class FontStyleAnalyzer:
             check = check_slant(self.font)
         except Exception:
             return False
-        return check.measured is not None and check.verdict != "unmeasurable" and abs(check.measured) < 0.5
+        if check.measured is None or check.verdict == "unmeasurable" or abs(check.measured) >= 0.5:
+            return False
+        # Edges that read upright are not the last word when two other measures agree on a shallow lean: Minerale's hairline
+        # edges disagree by 5 degrees and read 0, while the shape of its letters and the centre line of a stem both say
+        # -2.7. A slight italic is still an italic.
+        try:
+            from FontCore.core_slant_measure import SHALLOW_LEAN, shape_slant, stem_centre_lean
+
+            shape, centre = shape_slant(self.font), stem_centre_lean(self.font)
+        except Exception:
+            return True
+        if shape is not None and centre is not None and shape * centre > 0 and min(abs(shape), abs(centre)) >= SHALLOW_LEAN:
+            return False
+        return True
 
     def _analyze_style(self):
         """Analyze style flags from names; angle stays measurement-driven."""

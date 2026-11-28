@@ -5,6 +5,11 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-11-28
+
+### Fixed
+- A shallow italic whose stem edges are too noisy to show it is no longer called upright. Minerale Italic leans 2.7 degrees, but its hairline strokes make the edge measure disagree by 5 degrees and read 0; the shape of its letters and the centre line of a stem both said -2.69 and were outvoted by a 3 degree gap rule. When both of those lean at least 1.5 degrees the same way, the edges no longer decide, and the angle is written (-2.69). Its Upright partner is 0 as it should be.
+
 ## [2.0.0] - 2026-11-28
 
 ### Changed
