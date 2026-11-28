@@ -3,7 +3,7 @@
 fontfixer ships a minimal copy of [FontCore](https://github.com/andrewsipe/FontCore)
 so it installs without the full library, a submodule, or a symlink.
 
-**Source:** FontCore 0.19.1 (`v0.19.1`)
+**Source:** FontCore 0.20.0 (`v0.20.0`)
 
 **Do not edit these files here.** Fix them in FontCore, then re-sync.
 

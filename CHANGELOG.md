@@ -5,6 +5,11 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0] - 2026-11-28
+
+### Added
+- Italic angle overrides. A line `PATTERN angle DEGREES` in `~/.config/fontcore/slope_overrides.txt` (the file that already holds `PATTERN upright|italic`) sets the italic angle for any font whose filename matches, and outranks every measure. It is for fonts only a person can place: a variable font whose lean is a rotation dial, a 3D art font. The angle uses the italicAngle sign (right-leaning is negative). FontCore 0.20.0 reads the file; the slope lines are untouched by angle lines.
+
 ## [1.9.3] - 2026-11-28
 
 ### Fixed

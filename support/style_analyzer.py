@@ -174,6 +174,9 @@ class FontStyleAnalyzer:
 
     def _calculate_italic_angle(self, min_slant: float = 2.0) -> float:
         """The angle to write, with a second measure allowed to overrule a wrong one (see _confirmed_stem_angle)."""
+        override = self._angle_override()
+        if override is not None:
+            return override
         angle = self._calculate_italic_angle_unchecked(min_slant)
         confirmed = self._confirmed_stem_angle()
         if confirmed is not None and abs(confirmed - angle) >= CONFIRMED_MOVE:
@@ -181,6 +184,17 @@ class FontStyleAnalyzer:
         if abs(angle) >= UPRIGHT_DIAL_FLOOR and not self.is_italic and self._upright_default_on_a_lean_axis():
             return 0.0
         return angle
+
+    def _angle_override(self) -> Optional[float]:
+        """The angle you set for this filename in slope_overrides.txt (``PATTERN angle DEGREES``), or None. A person's word
+        outranks every measure: it is for the font the measures cannot place (a rotation dial, a 3D art font)."""
+        try:
+            from FontCore.core_slope_resolver import angle_override
+
+            path = _font_path(self.font)
+            return angle_override(Path(path).name) if path else None
+        except Exception:
+            return None
 
     def _upright_default_on_a_lean_axis(self) -> bool:
         """True when a variable axis moves the stem lean and the font's default outlines do not lean.

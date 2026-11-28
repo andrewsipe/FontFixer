@@ -269,3 +269,22 @@ def test_an_italic_font_keeps_its_default_position_even_with_a_lean_axis(monkeyp
 
 def test_a_static_upright_font_is_not_a_dial():
     assert FontStyleAnalyzer(font(shear_degrees=8.0, glyphs=("H", "I", "N"), style="Regular"))._upright_default_on_a_lean_axis() is False
+
+
+def test_an_angle_you_set_in_the_overrides_file_outranks_every_measure(tmp_path, monkeypatch):
+    path = tmp_path / "TWK_Burns-CustomVariableUpright.ttf"
+    f = font(shear_degrees=15.0, glyphs=("H", "I", "N"), style="Regular")
+    f.save(path)
+    overrides = tmp_path / "slope_overrides.txt"
+    overrides.write_text("TWK_Burns*  angle 0\n")
+    monkeypatch.setenv("FONTCORE_SLOPE_OVERRIDES", str(overrides))
+    assert FontStyleAnalyzer(TTFont(path)).italic_angle == 0.0
+
+
+def test_without_an_override_the_measures_decide(tmp_path, monkeypatch):
+    path = tmp_path / "Other-VariableItalic.ttf"
+    font(shear_degrees=12.0, glyphs=("H", "I", "N"), style="Italic").save(path)
+    overrides = tmp_path / "slope_overrides.txt"
+    overrides.write_text("TWK_Burns*  angle 0\n")
+    monkeypatch.setenv("FONTCORE_SLOPE_OVERRIDES", str(overrides))
+    assert FontStyleAnalyzer(TTFont(path)).italic_angle == pytest.approx(-12.0, abs=0.6)
