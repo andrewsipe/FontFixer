@@ -179,3 +179,36 @@ def test_a_shallow_lean_under_the_statistic_floor_keeps_its_measured_angle():
     f = font(shear_degrees=1.4, style="Regular")
     f["post"].italicAngle = 1.4  # wrong sign; the statistic (under 2) would zero it
     assert angle(f) == pytest.approx(-1.4, abs=0.4)
+
+
+# ---- a second measure may overrule the area statistic, and only when it agrees with the stem edges ------------
+
+def test_a_confirmed_stem_angle_overrules_a_wrong_area_angle(monkeypatch):
+    # Chutz: stems lean 14 degrees, the area statistic of H and I read 2.
+    f = font(shear_degrees=14.0, glyphs=("H", "I", "N"), style="Italic")
+    analyzer = FontStyleAnalyzer(f)
+    monkeypatch.setattr(analyzer, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: 2.13)
+    monkeypatch.setattr(analyzer, "_confirmed_stem_angle", lambda: -14.0)
+    assert analyzer.italic_angle == -14.0
+
+
+def test_a_small_difference_leaves_a_designers_round_angle_alone(monkeypatch):
+    analyzer = FontStyleAnalyzer(font(shear_degrees=17.0, style="Italic"))
+    monkeypatch.setattr(analyzer, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: -17.0)
+    monkeypatch.setattr(analyzer, "_confirmed_stem_angle", lambda: -18.2)
+    assert analyzer.italic_angle == -17.0
+
+
+def test_an_unconfirmed_edge_angle_overrules_nothing(monkeypatch):
+    analyzer = FontStyleAnalyzer(font(shear_degrees=14.0, style="Italic"))
+    monkeypatch.setattr(analyzer, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: 2.13)
+    monkeypatch.setattr(analyzer, "_confirmed_stem_angle", lambda: None)
+    assert analyzer.italic_angle == 2.13
+
+
+def test_the_real_second_measure_confirms_clean_sheared_stems(monkeypatch):
+    from FontCore import core_slant_measure
+
+    monkeypatch.setattr(core_slant_measure, "CONFIRM_SAMPLES", 6)  # the test font has few letters
+    f = font(shear_degrees=14.0, glyphs=("H", "I", "N"), style="Italic")
+    assert FontStyleAnalyzer(f)._confirmed_stem_angle() == pytest.approx(-14.0, abs=0.4)

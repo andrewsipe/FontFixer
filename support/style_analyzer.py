@@ -41,6 +41,10 @@ _SLANT_NAME_FALLBACKS: Sequence[str] = (
 
 _NAME_IDS_STYLE = (1, 2, 4, 6, 16, 17)
 
+# A confirmed stem angle replaces the area-statistic angle only when it differs from it by this many degrees; below that
+# the two agree and a designer's round number (-17.0) is not nudged to a measured -17.4.
+CONFIRMED_MOVE = 1.5
+
 
 # Slope decisions for this run, by absolute path: "italic" or "upright". Set once per run (main) and once per worker, from
 # FontCore.core_slope_resolver. Only decisions the resolver is sure of are here; a font that is not listed follows the names
@@ -165,6 +169,27 @@ class FontStyleAnalyzer:
             return None
 
     def _calculate_italic_angle(self, min_slant: float = 2.0) -> float:
+        """The angle to write, with a second measure allowed to overrule a wrong one (see _confirmed_stem_angle)."""
+        angle = self._calculate_italic_angle_unchecked(min_slant)
+        confirmed = self._confirmed_stem_angle()
+        if confirmed is not None and abs(confirmed - angle) >= CONFIRMED_MOVE:
+            return confirmed
+        return angle
+
+    def _confirmed_stem_angle(self) -> Optional[float]:
+        """The stem-edge lean when the stem edges agree among themselves and the centre line of a stem agrees with them.
+
+        The area statistic below reads a whole letter, so an off-centre crossbar or an uneven letter moves it: Chutz's
+        stems lean 14 degrees and it read 2, F37 Apex read +15.6 on stems that lean -15.6. Where two measures that look at
+        the stem differently land together, that is the angle. Where they do not, nothing is overruled."""
+        try:
+            from FontCore.core_slant_measure import confirmed_slant
+
+            return confirmed_slant(self.font)
+        except Exception:
+            return None
+
+    def _calculate_italic_angle_unchecked(self, min_slant: float = 2.0) -> float:
         """
         Calculate italic angle from multiple stem glyphs.
 
