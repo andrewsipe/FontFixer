@@ -212,3 +212,20 @@ def test_the_real_second_measure_confirms_clean_sheared_stems(monkeypatch):
     monkeypatch.setattr(core_slant_measure, "CONFIRM_SAMPLES", 6)  # the test font has few letters
     f = font(shear_degrees=14.0, glyphs=("H", "I", "N"), style="Italic")
     assert FontStyleAnalyzer(f)._confirmed_stem_angle() == pytest.approx(-14.0, abs=0.4)
+
+
+def test_a_big_lean_is_not_written_on_a_font_that_is_upright(monkeypatch):
+    # An art font (extruded, randomly tilted) labelled Upright whose long edges all lean 35 degrees.
+    from FontCore import core_slant_measure
+
+    monkeypatch.setattr(core_slant_measure, "CONFIRM_SAMPLES", 6)
+    f = font(shear_degrees=35.0, glyphs=("H", "I", "N"), style="Regular")
+    assert FontStyleAnalyzer(f)._confirmed_stem_angle() is None
+
+
+def test_a_slight_lean_is_still_written_on_a_font_that_is_upright(monkeypatch):
+    from FontCore import core_slant_measure
+
+    monkeypatch.setattr(core_slant_measure, "CONFIRM_SAMPLES", 6)
+    f = font(shear_degrees=2.0, glyphs=("H", "I", "N"), style="Regular")
+    assert FontStyleAnalyzer(f)._confirmed_stem_angle() == pytest.approx(-2.0, abs=0.4)

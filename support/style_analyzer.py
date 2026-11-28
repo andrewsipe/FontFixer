@@ -45,6 +45,11 @@ _NAME_IDS_STYLE = (1, 2, 4, 6, 16, 17)
 # the two agree and a designer's round number (-17.0) is not nudged to a measured -17.4.
 CONFIRMED_MOVE = 1.5
 
+# A font that is decided Upright is not given a confirmed lean past this many degrees: a big lean on a font labelled
+# Upright is a contradiction a person should look at (a 3D or randomly tilted art font whose extrusion edges all lean
+# the same way reads 34.7 here and is no italic). Slight leans (a 2 degree upright) are written.
+UPRIGHT_CONFIRMED_LIMIT = 10.0
+
 
 # Slope decisions for this run, by absolute path: "italic" or "upright". Set once per run (main) and once per worker, from
 # FontCore.core_slope_resolver. Only decisions the resolver is sure of are here; a font that is not listed follows the names
@@ -185,9 +190,12 @@ class FontStyleAnalyzer:
         try:
             from FontCore.core_slant_measure import confirmed_slant
 
-            return confirmed_slant(self.font)
+            confirmed = confirmed_slant(self.font)
         except Exception:
             return None
+        if confirmed is not None and not self.is_italic and abs(confirmed) > UPRIGHT_CONFIRMED_LIMIT:
+            return None  # contradicts Upright: left to check_slant to flag, not written
+        return confirmed
 
     def _calculate_italic_angle_unchecked(self, min_slant: float = 2.0) -> float:
         """
