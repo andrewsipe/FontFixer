@@ -5,6 +5,12 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.2] - 2026-11-28
+
+### Changed
+- On a font decided Upright, the italic angle is written as 0 when a variable axis moves the stem lean (FontCore `lean_axes` sets each axis to each end of its range and measures again, so it works whatever the axis is called). TWK Burns, whose `ROTA` axis swings the lean from 15 to -15 degrees, and Grotek Flatpak, whose `hght` axis flattens a 34.7 degree lean to 0, are upright as shipped and the lean belongs to the axis. An Upright font whose lean is fixed (a backslant script) keeps its measured angle, and an Italic font keeps the angle at its default position.
+- This replaces 1.9.1's rule that held back any confirmed lean over 10 degrees on an Upright font. That rule was built on a guess that Grotek's edges were an extrusion artifact; the per-glyph view shows they are the letters' real lean, but the lean is set by an axis, which is the reason that now applies.
+
 ## [1.9.1] - 2026-11-28
 
 ### Fixed

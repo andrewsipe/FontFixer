@@ -45,10 +45,9 @@ _NAME_IDS_STYLE = (1, 2, 4, 6, 16, 17)
 # the two agree and a designer's round number (-17.0) is not nudged to a measured -17.4.
 CONFIRMED_MOVE = 1.5
 
-# A font that is decided Upright is not given a confirmed lean past this many degrees: a big lean on a font labelled
-# Upright is a contradiction a person should look at (a 3D or randomly tilted art font whose extrusion edges all lean
-# the same way reads 34.7 here and is no italic). Slight leans (a 2 degree upright) are written.
-UPRIGHT_CONFIRMED_LIMIT = 10.0
+# On a font decided Upright, an angle of at least this many degrees is zeroed when an axis moves the lean (see
+# _lean_is_a_dial); smaller ones are not worth the cost of instancing the font.
+UPRIGHT_DIAL_FLOOR = 1.0
 
 
 # Slope decisions for this run, by absolute path: "italic" or "upright". Set once per run (main) and once per worker, from
@@ -178,8 +177,22 @@ class FontStyleAnalyzer:
         angle = self._calculate_italic_angle_unchecked(min_slant)
         confirmed = self._confirmed_stem_angle()
         if confirmed is not None and abs(confirmed - angle) >= CONFIRMED_MOVE:
-            return confirmed
+            angle = confirmed
+        if abs(angle) >= UPRIGHT_DIAL_FLOOR and not self.is_italic and self._lean_is_a_dial():
+            return 0.0
         return angle
+
+    def _lean_is_a_dial(self) -> bool:
+        """True when a variable axis moves the stem lean (a rotation, slant or height axis, found by measuring both ends).
+
+        A font decided Upright whose lean is set by an axis is upright as shipped; the lean belongs to the axis. Where
+        the lean is fixed instead (a plain backslant script) the measured angle stands."""
+        try:
+            from FontCore.core_slant_measure import lean_axes
+
+            return bool(lean_axes(self.font))
+        except Exception:
+            return False
 
     def _confirmed_stem_angle(self) -> Optional[float]:
         """The stem-edge lean when the stem edges agree among themselves and the centre line of a stem agrees with them.
@@ -193,8 +206,6 @@ class FontStyleAnalyzer:
             confirmed = confirmed_slant(self.font)
         except Exception:
             return None
-        if confirmed is not None and not self.is_italic and abs(confirmed) > UPRIGHT_CONFIRMED_LIMIT:
-            return None  # contradicts Upright: left to check_slant to flag, not written
         return confirmed
 
     def _calculate_italic_angle_unchecked(self, min_slant: float = 2.0) -> float:
