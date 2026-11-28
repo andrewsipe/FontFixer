@@ -5,6 +5,11 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] - 2026-11-28
+
+### Fixed
+- A wrong italic angle is corrected when two measures agree it is wrong. The angle was the area statistic of H and I, which an off-centre crossbar or an uneven letter moves: one font's stems leaned 14 degrees and it read 2, another read +15.6 on stems that lean -15.6. FontFixer now asks FontCore for a second reading (the centre line of a stem, read clear of serifs and crossbars). When the stem edges agree among themselves and the centre line lands within 1.5 degrees of them, that angle replaces the area one if it differs by 1.5 degrees or more. Fonts where the two disagree are left as they were. A designer's round angle (-17.0) is not nudged to a measured -17.4.
+
 ## [1.8.0] - 2026-11-27
 
 ### Added
