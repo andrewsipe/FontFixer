@@ -297,3 +297,31 @@ def test_one_agreeing_measure_is_not_enough_to_keep_an_upright_reading(monkeypat
     monkeypatch.setattr(core_slant_measure, "shape_slant", lambda font: -2.69)
     monkeypatch.setattr(core_slant_measure, "stem_centre_lean", lambda font: 0.1)
     assert FontStyleAnalyzer(f)._outlines_read_upright() is True
+
+
+# ---- a second run changes nothing -----------------------------------------------------------------------------
+
+def test_a_stored_right_lean_that_the_stems_back_is_kept(monkeypatch):
+    f = font(shear_degrees=17.0, glyphs=("H", "I", "N"), style="Italic")
+    f["post"].italicAngle = -16.99
+    a = FontStyleAnalyzer(f)
+    monkeypatch.setattr(a, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: -11.7)  # what the area statistic says
+    monkeypatch.setattr(a, "_confirmed_stem_angle", lambda: None)
+    assert a.italic_angle == pytest.approx(-16.99)
+
+
+def test_a_stored_angle_the_stems_do_not_back_is_still_replaced(monkeypatch):
+    f = font(shear_degrees=14.0, glyphs=("H", "I", "N"), style="Italic")
+    f["post"].italicAngle = -3.0  # stems lean 14: -3 is not backed
+    a = FontStyleAnalyzer(f)
+    monkeypatch.setattr(a, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: -3.0)
+    monkeypatch.setattr(a, "_confirmed_stem_angle", lambda: -14.0)
+    assert a.italic_angle == pytest.approx(-14.0)
+
+
+def test_the_angle_is_the_same_on_a_second_pass():
+    f = font(shear_degrees=17.0, glyphs=("H", "I", "N"), style="Italic")
+    f["post"].italicAngle = 8.35  # wrong sign, the way Avril arrived
+    first = FontStyleAnalyzer(f).italic_angle
+    f["post"].italicAngle = first
+    assert FontStyleAnalyzer(f).italic_angle == pytest.approx(first)

@@ -5,6 +5,11 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.2] - 2026-11-28
+
+### Fixed
+- A second run no longer changes an angle the first run set. The first run replaced a wrong-sign angle on Avril with the stem lean (-16.99); the second saw a negative stored angle, skipped that step and let the old area statistic overwrite it (-11.7). A stored right lean now stays when tight stem edges are within 1.5 degrees of it. It never wins on its own: a stored angle the stems do not back (+2.13 on stems that lean -14) is still replaced. Tested by running the whole sequence twice over a 300-font sample: the second pass changes nothing.
+
 ## [2.0.1] - 2026-11-28
 
 ### Fixed

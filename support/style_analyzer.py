@@ -48,6 +48,9 @@ CONFIRMED_MOVE = 1.5
 # An italic font's stem edges set its negative angle only when they agree among themselves this closely (degrees).
 ITALIC_SIGN_SPREAD = 3.0
 
+# A stored right lean stays when tight stem edges are within this many degrees of it (see _stored_angle_the_stems_back).
+STORED_BACKED_WITHIN = 1.5
+
 # A font decided Upright whose stems lean at least this many degrees at the default is reported (not rewritten).
 UPRIGHT_NOTE_LEAN = 5.0
 
@@ -183,6 +186,9 @@ class FontStyleAnalyzer:
         is a list a person keeps: what cannot be settled is reported by slant_notes() instead."""
         if not self.is_italic and not self._slope_free:
             return 0.0
+        kept = self._stored_angle_the_stems_back()
+        if kept is not None:
+            return kept
         angle = self._calculate_italic_angle_unchecked(min_slant)
         confirmed = self._confirmed_stem_angle()
         if confirmed is not None and abs(confirmed - angle) >= CONFIRMED_MOVE:
@@ -190,6 +196,26 @@ class FontStyleAnalyzer:
         if self.is_italic and not self._is_backslant_named():
             angle = self._italic_with_a_right_lean(angle)
         return angle
+
+    def _stored_angle_the_stems_back(self) -> Optional[float]:
+        """The angle already in the font, when it is a right lean that tight stem edges agree with.
+
+        This is what makes a second run change nothing: the first run may write the stem lean, and the second must not
+        replace it with the area statistic, which reads these letters differently. A designer's round angle (-17.0) that
+        the stems back stays too. The stored value only wins when the outlines agree with it; it is never evidence by
+        itself, so a wrong stored angle (+2.13 on stems that lean -14) is still replaced."""
+        if not self.is_italic or self._is_backslant_named():
+            return None
+        try:
+            from FontCore.core_slant_measure import UPRIGHT_LIMIT, measure_slant
+
+            stored = float(self.font["post"].italicAngle or 0.0) if "post" in self.font else 0.0
+            m = measure_slant(self.font)
+        except Exception:
+            return None
+        if stored >= 0 or m.measured is None or m.measured > -UPRIGHT_LIMIT or m.spread > ITALIC_SIGN_SPREAD:
+            return None
+        return round(stored, 2) if abs(stored - m.measured) <= STORED_BACKED_WITHIN else None
 
     def _italic_with_a_right_lean(self, angle: float) -> float:
         """A font flagged Italic gets a negative angle. The validators compare the sign, so a positive or zero angle on a
