@@ -595,6 +595,8 @@ def _file_report(result: Dict, verbose: bool = False) -> FileReport:
     ]
     for text in result.get("fonttools_warnings") or []:
         lines.append(Line("warning", f"{text} (reported by fontTools while reading this font)"))
+    for note in result.get("slant_notes") or []:
+        lines.append(Line("warning", f"Check the lean: {note}"))
     if unchanged:
         lines.append(Line("unchanged", f"Already compliant: {', '.join(unchanged)}"))
     if result.get("was_modified") and result.get("output_path"):
@@ -716,9 +718,24 @@ def display_summary(config: ProcessingConfig, results: list[Dict]):
     if stats.handler_changed_counts or stats.handler_unchanged_counts:
         _display_handler_statistics(stats.handler_changed_counts, stats.handler_unchanged_counts)
 
+    _display_slant_notes(results)
+
     # Show failed files if any
     if stats.failed > 0:
         _display_failed_files(results, stats.failed)
+
+
+def _display_slant_notes(results: list[Dict]) -> None:
+    """The fonts whose flag and outlines disagree, in one list at the end. Nothing was written for them."""
+    flagged = [(Path(str(r.get("file", ""))).name, r["slant_notes"]) for r in results if r.get("slant_notes")]
+    if not flagged:
+        return
+    cs.emit("", console=console)
+    cs.StatusIndicator("warning").add_message(
+        f"{cs.fmt_count(len(flagged))} font(s) have a flag and outlines that disagree about their lean (nothing was changed for them):"
+    ).emit(console)
+    for name, notes in sorted(flagged):
+        cs.emit(f"  {name}: {'; '.join(notes)}", console=console)
 
 
 def _display_common_fixes(common_fixes: dict[str, int]):

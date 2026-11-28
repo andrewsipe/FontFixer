@@ -45,9 +45,11 @@ _NAME_IDS_STYLE = (1, 2, 4, 6, 16, 17)
 # the two agree and a designer's round number (-17.0) is not nudged to a measured -17.4.
 CONFIRMED_MOVE = 1.5
 
-# On a font decided Upright, an angle of at least this many degrees is zeroed when an axis moves the lean and the default
-# does not lean (see _upright_default_on_a_lean_axis); smaller ones are not worth the cost of instancing the font.
-UPRIGHT_DIAL_FLOOR = 1.0
+# An italic font's stem edges set its negative angle only when they agree among themselves this closely (degrees).
+ITALIC_SIGN_SPREAD = 3.0
+
+# A font decided Upright whose stems lean at least this many degrees at the default is reported (not rewritten).
+UPRIGHT_NOTE_LEAN = 5.0
 
 
 # Slope decisions for this run, by absolute path: "italic" or "upright". Set once per run (main) and once per worker, from
@@ -79,6 +81,7 @@ class FontStyleAnalyzer:
 
     def __init__(self, font: TTFont):
         self.font = font
+        self._slope_free = False
         self._italic_angle = None
         self._is_italic = None
         self._is_oblique = None
@@ -173,45 +176,72 @@ class FontStyleAnalyzer:
             return None
 
     def _calculate_italic_angle(self, min_slant: float = 2.0) -> float:
-        """The angle to write, with a second measure allowed to overrule a wrong one (see _confirmed_stem_angle)."""
-        override = self._angle_override()
-        if override is not None:
-            return override
+        """The angle follows the slope flag, the convention validators check (Font Bakery's italic_angle).
+
+        Decided Upright: 0. Decided Italic: the lean the outlines show, negative for a right lean. A font whose slope is a
+        free axis (slnt or ital) is neither, so its angle is the lean at the default position, as before. Nothing here
+        is a list a person keeps: what cannot be settled is reported by slant_notes() instead."""
+        if not self.is_italic and not self._slope_free:
+            return 0.0
         angle = self._calculate_italic_angle_unchecked(min_slant)
         confirmed = self._confirmed_stem_angle()
         if confirmed is not None and abs(confirmed - angle) >= CONFIRMED_MOVE:
             angle = confirmed
-        if abs(angle) >= UPRIGHT_DIAL_FLOOR and not self.is_italic and self._upright_default_on_a_lean_axis():
-            return 0.0
+        if self.is_italic and not self._is_backslant_named():
+            angle = self._italic_with_a_right_lean(angle)
         return angle
 
-    def _angle_override(self) -> Optional[float]:
-        """The angle you set for this filename in slope_overrides.txt (``PATTERN angle DEGREES``), or None. A person's word
-        outranks every measure: it is for the font the measures cannot place (a rotation dial, a 3D art font)."""
+    def _italic_with_a_right_lean(self, angle: float) -> float:
+        """A font flagged Italic gets a negative angle. The validators compare the sign, so a positive or zero angle on a
+        font whose outlines lean right is wrong whatever its size.
+
+        Tight stem edges that lean right set the angle. Edges that lean left are left alone (a true backslant that is
+        not named as one is reported, not flipped). With no lean to read, a positive stored angle has its sign fixed and
+        a zero stays zero: there is nothing to base a lean on."""
+        if angle < 0:
+            return angle
         try:
-            from FontCore.core_slope_resolver import angle_override
+            from FontCore.core_slant_measure import UPRIGHT_LIMIT, measure_slant
 
-            path = _font_path(self.font)
-            return angle_override(Path(path).name) if path else None
+            m = measure_slant(self.font)
         except Exception:
-            return None
+            return angle
+        if m.measured is not None and m.measured <= -UPRIGHT_LIMIT and m.spread <= ITALIC_SIGN_SPREAD:
+            return round(float(m.measured), 2)
+        if m.measured is not None and m.measured >= UPRIGHT_LIMIT:
+            return angle
+        return -angle if angle > 0 else angle
 
-    def _upright_default_on_a_lean_axis(self) -> bool:
-        """True when a variable axis moves the stem lean and the font's default outlines do not lean.
+    def _is_backslant_named(self) -> bool:
+        """The names or the filename say the lean is backward on purpose (Backslant, Reverse), so a positive angle is right."""
+        texts = list(self._style_name_strings())
+        path = _font_path(self.font)
+        if path:
+            texts.append(Path(path).stem.lower())
+        return any(re.search(r"back[\s_-]*slant|\breverse|\bbackward|backslanted", t) for t in texts)
 
-        A font whose lean is a dial and whose default stands upright is upright as shipped, so an angle that was read off
-        its letters (a noisy area statistic) or left over from another position of the dial is not its angle. Where the
-        default itself leans (a slant axis whose default is at its end, a fixed backslant) the lean at the default is the
-        angle and stays."""
+    def slant_notes(self) -> List[str]:
+        """What the tool could not settle about this font's lean, one line each, for a person to look at.
+
+        The flag and the outlines disagree, or the angle could not be set from evidence. Nothing is guessed or written
+        for these: the notes are the whole report, and a font with none has nothing waiting on anyone."""
+        notes: List[str] = []
         try:
-            from FontCore.core_slant_measure import UPRIGHT_LIMIT, lean_axes, measure_slant
+            from FontCore.core_slant_measure import UPRIGHT_LIMIT, measure_slant
 
-            if not lean_axes(self.font):
-                return False
-            at_default = measure_slant(self.font).measured
+            m = measure_slant(self.font)
         except Exception:
-            return False
-        return at_default is None or abs(at_default) < UPRIGHT_LIMIT
+            return notes
+        measured = m.measured
+        tight = measured is not None and m.spread <= 3.0
+        if self.is_italic:
+            if self._outlines_read_upright():
+                notes.append("flagged Italic but its stem outlines read upright")
+            elif self.italic_angle >= 0 and not self._is_backslant_named():
+                notes.append(f"flagged Italic but the angle is {self.italic_angle:g}: no right lean to base it on")
+        elif not self._slope_free and tight and abs(measured) >= UPRIGHT_NOTE_LEAN:
+            notes.append(f"decided Upright but its stems lean {measured:g} degrees at the default")
+        return notes
 
     def _confirmed_stem_angle(self) -> Optional[float]:
         """The stem-edge lean when the stem edges agree among themselves and the centre line of a stem agrees with them.
@@ -359,6 +389,7 @@ class FontStyleAnalyzer:
                 path = getattr(getattr(getattr(self.font, "reader", None), "file", None), "name", None)
                 traits = analyze_variable_traits(self.font, Path(path).stem if path else None)
                 if traits.is_variable and not traits.no_free_axes:
+                    self._slope_free = traits.slope == "free"
                     self._is_italic = traits.slope == "italic"
                     self._is_oblique = bool(traits.slope_word) and traits.slope_word.lower() == "oblique"
             except Exception:

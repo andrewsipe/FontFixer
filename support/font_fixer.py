@@ -258,6 +258,14 @@ class FontFixer:
                         include_traceback=self.verbose,
                     )
 
+            for handler in handlers:
+                analyzer = getattr(handler, "style_analyzer", None)
+                if analyzer is not None:
+                    try:
+                        result.slant_notes = analyzer.slant_notes()
+                    except Exception:
+                        pass  # a note that cannot be worked out is not worth failing the font for
+
             # Check if any handler detected fatal corruption during validation
             has_fatal_corruption = False
             for handler_name, validations in result.validations.items():

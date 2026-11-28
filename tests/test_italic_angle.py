@@ -65,8 +65,8 @@ def test_a_sheared_font_measures_its_angle_with_the_right_sign(degrees):
     assert measured == pytest.approx(-degrees, abs=0.6)  # forward lean is negative
 
 
-def test_a_backslanted_font_measures_positive():
-    assert angle(font(shear_degrees=-10.0, style="Backslanted")) == pytest.approx(10.0, abs=0.6)
+def test_a_backslanted_font_that_is_not_flagged_italic_is_zero():
+    assert angle(font(shear_degrees=-10.0, style="Backslanted")) == 0.0
 
 
 def test_a_font_with_only_n_is_not_guessed_from_the_diagonal():
@@ -176,7 +176,7 @@ def test_no_flip_when_the_whole_shape_does_not_lean_the_edges_way():
 
 
 def test_a_shallow_lean_under_the_statistic_floor_keeps_its_measured_angle():
-    f = font(shear_degrees=1.4, style="Regular")
+    f = font(shear_degrees=1.4, style="Italic")
     f["post"].italicAngle = 1.4  # wrong sign; the statistic (under 2) would zero it
     assert angle(f) == pytest.approx(-1.4, abs=0.4)
 
@@ -199,11 +199,11 @@ def test_a_small_difference_leaves_a_designers_round_angle_alone(monkeypatch):
     assert analyzer.italic_angle == -17.0
 
 
-def test_an_unconfirmed_edge_angle_overrules_nothing(monkeypatch):
-    analyzer = FontStyleAnalyzer(font(shear_degrees=14.0, style="Italic"))
-    monkeypatch.setattr(analyzer, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: 2.13)
+def test_an_unconfirmed_angle_is_not_replaced_by_the_confirmation(monkeypatch):
+    analyzer = FontStyleAnalyzer(font(shear_degrees=14.0, glyphs=("H", "I", "N"), style="Italic"))
+    monkeypatch.setattr(analyzer, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: -9.0)
     monkeypatch.setattr(analyzer, "_confirmed_stem_angle", lambda: None)
-    assert analyzer.italic_angle == 2.13
+    assert analyzer.italic_angle == -9.0
 
 
 def test_the_real_second_measure_confirms_clean_sheared_stems(monkeypatch):
@@ -214,77 +214,64 @@ def test_the_real_second_measure_confirms_clean_sheared_stems(monkeypatch):
     assert FontStyleAnalyzer(f)._confirmed_stem_angle() == pytest.approx(-14.0, abs=0.4)
 
 
-def test_an_upright_default_on_a_lean_axis_is_written_as_zero(monkeypatch):
-    # Extendomatic: a slant axis, upright stems at the default, and an area statistic that read 6.96 on them.
+# ---- the angle follows the slope flag ------------------------------------------------------------------------------
+
+def test_a_font_decided_upright_gets_angle_zero_whatever_its_outlines_or_stored_angle(monkeypatch):
+    # TWK Burns, Grotek Flatpak, a backslant script, a stale 6.38: Upright means 0, the convention validators check.
     f = font(shear_degrees=15.0, glyphs=("H", "I", "N"), style="Regular")
-    analyzer = FontStyleAnalyzer(f)
-    monkeypatch.setattr(analyzer, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: 13.15)
-    monkeypatch.setattr(analyzer, "_confirmed_stem_angle", lambda: 15.0)
-    monkeypatch.setattr(analyzer, "_upright_default_on_a_lean_axis", lambda: True)
-    assert analyzer.italic_angle == 0.0
+    f["post"].italicAngle = 13.15
+    assert angle(f) == 0.0
 
 
-def test_a_default_that_leans_keeps_its_angle_even_on_a_lean_axis(monkeypatch):
-    # Blak: slnt default 16 at the end of its range, stems measure 15.97, the stored angle 16. Burns and Grotek likewise.
-    f = font(shear_degrees=16.0, glyphs=("H", "I", "N"), style="Regular")
-    analyzer = FontStyleAnalyzer(f)
-    monkeypatch.setattr(analyzer, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: 16.0)
-    monkeypatch.setattr(analyzer, "_confirmed_stem_angle", lambda: None)
-    monkeypatch.setattr(analyzer, "_upright_default_on_a_lean_axis", lambda: False)
-    assert analyzer.italic_angle == 16.0
+def test_an_italic_with_a_positive_stored_angle_takes_the_right_lean_its_stems_show():
+    # Avril: stored +8.35, stems lean right 17 degrees.
+    f = font(shear_degrees=17.0, glyphs=("H", "I", "N"), style="Italic")
+    f["post"].italicAngle = 8.35
+    assert angle(f) == pytest.approx(-17.0, abs=0.6)
 
 
-def test_the_real_check_does_not_call_a_leaning_default_upright(monkeypatch):
-    from FontCore import core_slant_measure
-
-    monkeypatch.setattr(core_slant_measure, "lean_axes", lambda font: {"slnt": 32.0})
-    f = font(shear_degrees=16.0, glyphs=("H", "I", "N"), style="Regular")
-    assert FontStyleAnalyzer(f)._upright_default_on_a_lean_axis() is False
+def test_an_italic_with_angle_zero_takes_the_lean_its_stems_show():
+    f = font(shear_degrees=10.0, glyphs=("H", "I", "N"), style="Italic")
+    f["post"].italicAngle = 0.0
+    assert angle(f) == pytest.approx(-10.0, abs=0.6)
 
 
-def test_the_real_check_calls_an_upright_default_on_a_lean_axis_upright(monkeypatch):
-    from FontCore import core_slant_measure
-
-    monkeypatch.setattr(core_slant_measure, "lean_axes", lambda font: {"slnt": 20.0})
-    f = font(shear_degrees=0.0, glyphs=("H", "I", "N"), style="Regular")
-    assert FontStyleAnalyzer(f)._upright_default_on_a_lean_axis() is True
-
-
-def test_an_upright_backslant_with_a_fixed_lean_keeps_its_angle(monkeypatch):
-    f = font(shear_degrees=8.0, glyphs=("H", "I", "N"), style="Regular")
-    analyzer = FontStyleAnalyzer(f)
-    monkeypatch.setattr(analyzer, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: -3.08)
-    monkeypatch.setattr(analyzer, "_confirmed_stem_angle", lambda: -7.98)
-    monkeypatch.setattr(analyzer, "_upright_default_on_a_lean_axis", lambda: False)
-    assert analyzer.italic_angle == -7.98
+def test_an_italic_whose_stems_lean_left_keeps_its_positive_angle():
+    # RLHorizon: named Italic, stems lean the other way: a true backslant, reported not flipped.
+    f = font(shear_degrees=-12.0, glyphs=("H", "I", "N"), style="Italic")
+    f["post"].italicAngle = 11.16
+    assert angle(f) > 0
 
 
-def test_an_italic_font_keeps_its_default_position_even_with_a_lean_axis(monkeypatch):
-    f = font(shear_degrees=12.0, glyphs=("H", "I", "N"), style="Italic")
-    analyzer = FontStyleAnalyzer(f)
-    monkeypatch.setattr(analyzer, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: -12.0)
-    monkeypatch.setattr(analyzer, "_upright_default_on_a_lean_axis", lambda: True)
-    assert analyzer.italic_angle == -12.0
+def test_an_italic_whose_outlines_read_upright_loses_a_stale_angle_and_is_noted():
+    # Baxos: flagged Italic, stored +3.07, stems upright. The outlines are the evidence, so the stale angle goes to 0 and
+    # the note says the flag and the outlines do not agree.
+    f = font(shear_degrees=0.0, glyphs=("H", "I", "N"), style="Italic")
+    f["post"].italicAngle = 3.07
+    a = FontStyleAnalyzer(f)
+    assert a.italic_angle == 0.0
+    assert any("read upright" in n for n in a.slant_notes())
 
 
-def test_a_static_upright_font_is_not_a_dial():
-    assert FontStyleAnalyzer(font(shear_degrees=8.0, glyphs=("H", "I", "N"), style="Regular"))._upright_default_on_a_lean_axis() is False
+def test_an_italic_with_angle_zero_and_nothing_to_read_stays_zero_and_is_noted():
+    f = font(glyphs=("N",), style="Italic")
+    a = FontStyleAnalyzer(f)
+    assert a.italic_angle == 0.0
+    assert any("no right lean" in n for n in a.slant_notes())
 
 
-def test_an_angle_you_set_in_the_overrides_file_outranks_every_measure(tmp_path, monkeypatch):
-    path = tmp_path / "TWK_Burns-CustomVariableUpright.ttf"
+def test_a_font_named_backslant_and_flagged_italic_keeps_a_positive_angle():
+    f = font(shear_degrees=-15.0, glyphs=("H", "I", "N"), style="Backslant Italic")
+    assert angle(f) == pytest.approx(15.0, abs=0.6)
+
+
+def test_an_upright_whose_stems_lean_is_noted_and_written_as_zero():
     f = font(shear_degrees=15.0, glyphs=("H", "I", "N"), style="Regular")
-    f.save(path)
-    overrides = tmp_path / "slope_overrides.txt"
-    overrides.write_text("TWK_Burns*  angle 0\n")
-    monkeypatch.setenv("FONTCORE_SLOPE_OVERRIDES", str(overrides))
-    assert FontStyleAnalyzer(TTFont(path)).italic_angle == 0.0
+    a = FontStyleAnalyzer(f)
+    assert a.italic_angle == 0.0
+    assert any("decided Upright" in n and "15" in n for n in a.slant_notes())
 
 
-def test_without_an_override_the_measures_decide(tmp_path, monkeypatch):
-    path = tmp_path / "Other-VariableItalic.ttf"
-    font(shear_degrees=12.0, glyphs=("H", "I", "N"), style="Italic").save(path)
-    overrides = tmp_path / "slope_overrides.txt"
-    overrides.write_text("TWK_Burns*  angle 0\n")
-    monkeypatch.setenv("FONTCORE_SLOPE_OVERRIDES", str(overrides))
-    assert FontStyleAnalyzer(TTFont(path)).italic_angle == pytest.approx(-12.0, abs=0.6)
+def test_a_clean_italic_and_a_clean_upright_have_nothing_to_note():
+    assert FontStyleAnalyzer(font(shear_degrees=12.0, glyphs=("H", "I", "N"), style="Italic")).slant_notes() == []
+    assert FontStyleAnalyzer(font(shear_degrees=0.0, glyphs=("H", "I", "N"), style="Regular")).slant_notes() == []

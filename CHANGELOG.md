@@ -5,6 +5,18 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-11-28
+
+### Changed
+- The italic angle now follows the slope flag, the convention validators check (Font Bakery's `italic_angle` expects 0 on a font that is not italic and compares only the sign for an italic):
+  - A font decided Upright gets angle 0, whatever its outlines or stored angle.
+  - A font decided Italic gets the right lean its outlines show, as a negative angle. A positive or zero stored angle is replaced when the stem edges agree on a right lean (Avril +8.35 becomes -16.99, F37 Apex +15.63 becomes -15.59), and a positive angle with no lean to read has its sign fixed. A stem lean to the left leaves the angle alone, and a font named Backslant or Reverse keeps a positive angle.
+  - A font whose slope is a free `ital` or `slnt` axis is neither, so its angle is still the lean at the default position.
+- The one-by-one rules this replaces are gone: the angle overrides in `slope_overrides.txt` (added in 1.10.0, FontCore 0.20.0) and the rule that zeroed Upright fonts with a lean axis (1.9.2). There is no list to keep.
+
+### Added
+- A font whose flag and outlines disagree is reported, not guessed at: "decided Upright but its stems lean N degrees at the default", "flagged Italic but its stem outlines read upright", "flagged Italic but the angle is 0: no right lean to base it on". The notes print under the font and again as one list at the end of the run. Nothing is written for these.
+
 ## [1.10.0] - 2026-11-28
 
 ### Added
