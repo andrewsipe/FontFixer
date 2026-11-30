@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Family slant · FontFixer</title>
+  <title>Family check · FontFixer</title>
   <meta name="description" content="Interactive family slant review — when it runs, how families group, and when flags are recommended." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,10 +16,10 @@
       <a class="brand" href="index.html">FontFixer <span>docs</span></a>
       <nav class="nav" aria-label="Primary">
         <a href="index.html">Home</a>
-        <a href="handlers.html">Handlers</a>
-        <a href="family-slant.html" aria-current="page">Family slant</a>
-        <a href="flags.html">Flags</a>
-        <a href="safety.html">Safety</a>
+        <a href="handlers.html">What it fixes</a>
+        <a href="family-slant.html" aria-current="page">Family check</a>
+        <a href="flags.html">Options</a>
+        <a href="safety.html">Working safely</a>
       </nav>
       <a class="github-link" href="https://github.com/andrewsipe/FontFixer">GitHub</a>
     </div>
@@ -27,9 +27,9 @@
 
   <main>
     <p class="meta">Post-pass · v2.0.3</p>
-    <h1>Family slant review</h1>
+    <h1>Family check</h1>
     <p class="lede">
-      After the per-file handlers finish, FontFixer can compare measured italic angles <em>within each family</em> and recommend italic/oblique <strong>flag</strong> fixes when siblings disagree with the upright vs slanted picture. Angles are never rewritten here.
+      After a run, FontFixer can compare the fonts in each family. When a family's named italics make a clear split between upright and slanted, and a font's italic flag disagrees with its side, it offers to fix the flag. It never changes angles.
     </p>
 
     <div class="callout">
@@ -52,7 +52,7 @@
       <li>else a filename stem with trailing weight/width/slope tokens peeled off</li>
     </ul>
     <p>
-      Preferring ID 16 matters for RIBBI-split naming: weights like Black/Book/Light often put the weight in ID 1 (<code>Babel Black</code>) while ID 16 stays <code>Babel</code>. Using ID 1 first would treat each weight as its own one-cut family and skip them all as incomplete.
+      Preferring ID 16 matters for RIBBI-split naming: weights like Black/Book/Light often put the weight in ID 1 (<code>Probe Black</code>) while ID 16 stays <code>Probe</code>. Using ID 1 first would treat each weight as its own one-cut family and skip them all as incomplete.
     </p>
 
     <h2>Style pass vs family review</h2>

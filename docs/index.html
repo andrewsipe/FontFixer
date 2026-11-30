@@ -16,10 +16,10 @@
       <a class="brand" href="index.html">FontFixer <span>docs</span></a>
       <nav class="nav" aria-label="Primary">
         <a href="index.html" aria-current="page">Home</a>
-        <a href="handlers.html">Handlers</a>
-        <a href="family-slant.html">Family slant</a>
-        <a href="flags.html">Flags</a>
-        <a href="safety.html">Safety</a>
+        <a href="handlers.html">What it fixes</a>
+        <a href="family-slant.html">Family check</a>
+        <a href="flags.html">Options</a>
+        <a href="safety.html">Working safely</a>
       </nav>
       <a class="github-link" href="https://github.com/andrewsipe/FontFixer">GitHub</a>
     </div>
@@ -27,38 +27,47 @@
 
   <main>
     <p class="meta">Documentation · v2.0.3</p>
-    <h1>OpenType tidy-up, one pass</h1>
+    <h1>Fix the small things apps trip over</h1>
     <p class="lede">
-      <code>fontfixer</code> opens each font once, runs selected handlers, and writes once. Each font is decided Upright or Italic from its tables and outlines, and the italic angle follows that decision. An optional family slant review can recommend flag fixes after the run. Structural step between naming (FontNameID) and metrics (ebrium).
+      Fonts collected from different places often carry small technical mistakes: an italic that isn't marked as italic,
+      an upright font that claims to slant, a blank placeholder glyph, an outdated kerning table. <code>fontfixer</code>
+      checks each font and fixes these in one pass, without renaming anything or touching line spacing.
     </p>
 
     <div class="callout warn">
-      <strong>In place.</strong> Fixes overwrite originals by default — no backup. Keep copies with <code>-o DIR</code>, inspect with <code>--validate-only</code>, or list only with <code>-n</code>.
+      <strong>It saves over your fonts.</strong> Fixes replace the originals, with no backup. To look first, use
+      <code>--validate-only</code> (reports, changes nothing) or <code>-o DIR</code> (writes fixed copies elsewhere).
     </div>
 
     <pre><code>uv tool install "git+https://github.com/andrewsipe/FontFixer.git"
-fontfixer --validate-only -v fonts/</code></pre>
+fontfixer --validate-only -v fonts/   # see what it would fix</code></pre>
+
+    <p>
+      When it can't tell what's right, for example an upright font whose letters clearly lean, FontFixer changes nothing for that font
+      and lists it at the end so you can look. Running it twice is safe: the second run changes nothing.
+    </p>
 
     <div class="card-grid">
       <a class="card" href="handlers.html">
-        <h2>Handlers</h2>
-        <p>os2 → style → glyph → kern — how upright and italic are decided, and why order matters.</p>
+        <h2>What it fixes</h2>
+        <p>The four steps, and how it decides whether a font is upright or italic.</p>
       </a>
       <a class="card" href="family-slant.html">
-        <h2>Family slant</h2>
-        <p>Post-pass survey: group by typographic family, recommend SET/CLEAR, or skip safely.</p>
+        <h2>Family check</h2>
+        <p>After a run, it compares each family and offers to fix flags that don't match their siblings.</p>
       </a>
       <a class="card" href="flags.html">
-        <h2>Flag reference</h2>
-        <p>Input, output, handler selection, jobs, and exit status.</p>
+        <h2>Options</h2>
+        <p>Every option: input, output, which steps to run, speed, and exit status.</p>
       </a>
       <a class="card" href="safety.html">
-        <h2>Safety</h2>
-        <p>Overwrite vs <code>-o</code>, dry-run vs validate-only, quarantine, and the review prompt.</p>
+        <h2>Working safely</h2>
+        <p>Copies, previews, the quarantine folder and the review prompt.</p>
       </a>
     </div>
 
-    <p>CLI help stays the live source for wording: <code>fontfixer --help</code>.</p>
+    <h2>Part of a set of font tools</h2>
+    <p>FontFixer is one of a few small tools for collecting and cleaning up fonts. The others turn web fonts back into installable ones, tidy filenames, rename and de-duplicate files, fix the names inside fonts, fix italic and bold settings, and even out line spacing. The <a href="https://andrewsipe.github.io/FontCore/run-order.html">run order</a> page lists them all and says which to run when.</p>
   </main>
 
   <footer class="site-footer">

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Safety · FontFixer</title>
+  <title>Working safely · FontFixer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet" />
@@ -15,10 +15,10 @@
       <a class="brand" href="index.html">FontFixer <span>docs</span></a>
       <nav class="nav" aria-label="Primary">
         <a href="index.html">Home</a>
-        <a href="handlers.html">Handlers</a>
-        <a href="family-slant.html">Family slant</a>
-        <a href="flags.html">Flags</a>
-        <a href="safety.html" aria-current="page">Safety</a>
+        <a href="handlers.html">What it fixes</a>
+        <a href="family-slant.html">Family check</a>
+        <a href="flags.html">Options</a>
+        <a href="safety.html" aria-current="page">Working safely</a>
       </nav>
       <a class="github-link" href="https://github.com/andrewsipe/FontFixer">GitHub</a>
     </div>
@@ -26,8 +26,10 @@
 
   <main>
     <p class="meta">Before you write</p>
-    <h1>Safety</h1>
-    <p class="lede">Three different “look first” modes, plus quarantine for files that won’t open cleanly. Mixing them up is the main source of surprise.</p>
+    <h1>Working safely</h1>
+    <p class="lede">
+      FontFixer has three ways to look before it writes, and a quarantine folder for fonts that won't open. Knowing which is which avoids surprises.
+    </p>
 
     <h2>Overwrite vs keep originals</h2>
     <p>Default behavior writes fixes over the input files. There is no automatic backup.</p>
@@ -69,7 +71,7 @@
 
     <h2>Family slant prompt</h2>
     <p>
-      After a normal interactive run that included <code>style</code>, FontFixer may survey families and ask whether to apply recommended italic/oblique <em>flag</em> fixes. Choose <strong>Quit</strong> to leave flags as the style pass left them. The review never rewrites angles. See <a href="family-slant.html">Family slant</a> for skip reasons and SET/CLEAR rules.
+      After a normal interactive run that included <code>style</code>, FontFixer may survey families and ask whether to apply recommended italic/oblique <em>flag</em> fixes. Choose <strong>Quit</strong> to leave flags as the style pass left them. The review never rewrites angles. See <a href="family-slant.html">Family check</a> for skip reasons and SET/CLEAR rules.
     </p>
     <div class="callout">
       <strong>Skipped automatically</strong> for <code>-n</code>, <code>--validate-only</code>, non-TTY, or when style did not run — same safety modes as the main pass.

@@ -1,72 +1,82 @@
 # FontFixer
 
-**Version 2.0.3**
+**Version 2.0.3** · [Docs](https://andrewsipe.github.io/FontFixer/)
 
-Tidy OpenType fonts in a single pass — OS/2, style flags, glyphs, and legacy kern — without renaming or touching vertical metrics.
+Fonts collected from different places often carry small technical mistakes: an italic that isn't marked as italic, an upright font that claims to slant, a missing placeholder glyph, leftover tables from older tools. Apps notice these, and they show up as fonts that won't link into a family, a cursor that leans the wrong way, or odd spacing.
 
-Intended pipeline: naming cleanup ([FontNameID](https://github.com/andrewsipe/FontNameID)) → **FontFixer** → metrics ([ebrium](https://github.com/andrewsipe/ebrium)). The full order is on FontCore's [run order](https://andrewsipe.github.io/FontCore/run-order.html) page.
+`fontfixer` checks each font and fixes these settings in one pass. It doesn't rename anything or touch line spacing; the other tools in the set do those jobs.
 
-**Docs:** [Handlers, family slant, flags, and safety](https://andrewsipe.github.io/FontFixer/) · also `fontfixer --help`
+## What it fixes
+
+- **Upright or italic.** Decides whether each font is upright or italic, looking at the letters themselves as well as the names, then sets the italic flag, the italic angle and the text cursor's slant to match.
+- **Bold.** Sets the bold flag from the style name.
+- **Compatibility settings.** Brings older fonts up to date so apps read them consistently, and marks monospaced fonts as monospaced.
+- **Small glyph fixes.** Makes sure the placeholder glyph is drawn and the non-breaking space is as wide as a normal space.
+- **Old kerning.** Removes an outdated kerning table when the font already has modern kerning.
+
+When FontFixer can't tell what's right, for example an upright font whose letters clearly lean, it changes nothing for that font and lists it at the end so you can look.
 
 ## Install
 
-Preferred: [uv](https://docs.astral.sh/uv/):
+You need [uv](https://docs.astral.sh/uv/), a small tool that installs Python command-line apps:
 
 ```bash
 uv tool install "git+https://github.com/andrewsipe/FontFixer.git"
-# later: uv tool upgrade fontfixer
 ```
 
-From a clone: `uv tool install --editable .` (edits take effect immediately).
+To update later, run `uv tool upgrade fontfixer`.
 
-The canonical command is **`fontfixer`**. On macOS a second `FontFixer` script is not shipped (case-insensitive collision); use `alias FontFixer=fontfixer` if you want the capital-F name.
+## Try it safely
 
-Requires Python 3.9+.
-
-## Quick start
+FontFixer saves its fixes over your original fonts, with no backup. Start with one of these:
 
 ```bash
-fontfixer fonts/
-
-# Recursive, all CPU cores
-fontfixer -r -j 0 fonts/
-
-# Write tidied copies instead of overwriting
-fontfixer -o tidy/ fonts/
-
-# Report problems without applying fixes
-fontfixer --validate-only -v fonts/
-
-# Only list files/handlers (fonts are not opened)
-fontfixer -n fonts/
-
-# Run a subset of handlers
-fontfixer --handlers os2,style fonts/
-fontfixer --skip-handlers kern fonts/
+fontfixer --validate-only -v fonts/     # report what it would fix; changes nothing
+fontfixer -o fixed/ fonts/              # write fixed copies to another folder
 ```
 
-By default, fixes **overwrite originals** (no backup). Use `-o`, `--validate-only`, or `-n` first when unsure. Corrupted fonts are moved to `<input>/_quarantine/` unless you pass `--no-quarantine`.
+When you're happy, run it on the fonts themselves:
 
-## What it does (in short)
+```bash
+fontfixer -r -j 0 fonts/               # include subfolders, use every CPU core
+```
 
-Four handlers, always in this order when enabled:
+Running it twice is safe: the second run should change nothing. Fonts it can't open are moved to a `_quarantine` folder unless you add `--no-quarantine`.
 
-1. **os2** — OS/2 v4, embedding, monospace, `USE_TYPO_METRICS` (WWS left alone)  
-2. **style** — decides each font Upright or Italic (STAT, outlines, then filename, names and flags) and sets the flags and italic angle to match; a free slope axis gets angle 0; disagreements are listed to check, not changed  
-3. **glyph** — drawn `.notdef`; nbsp width matches space  
-4. **kern** — drop legacy `kern` when GPOS `kern`/`vkrn` is present  
+## Part of a set of font tools
 
-After a normal run (style enabled, interactive TTY), a **family slant review** surveys
-families by measured angle and may prompt to SET/CLEAR italic/oblique *flags* when
-named italics define a clear upright vs slanted split — Apply all / Review each / Quit.
-Roman-only or incomplete families are skipped. The review never changes angles.
+FontFixer is one of a few small tools for collecting and cleaning up fonts. Each does one job, and they're meant to run in this order:
 
-Naming stays in FontNameID; metrics stay in ebrium.
+| Tool | What it does |
+|---|---|
+| [FontCatalyst](https://github.com/andrewsipe/FontCatalyst) | Turns web fonts (WOFF, WOFF2) back into fonts you can install |
+| [Filename_Tools](https://github.com/andrewsipe/Filename_Tools) | Tidies filenames into one pattern |
+| [FileRenamer](https://github.com/andrewsipe/FileRenamer) | Renames font files from the names inside them, and sets aside duplicates |
+| [FontNameID](https://github.com/andrewsipe/FontNameID) | Fixes the names inside the fonts |
+| **FontFixer** | Fixes italic, bold and other technical settings |
+| [Ebrium](https://github.com/andrewsipe/Ebrium) | Evens out line spacing across a family |
 
-For handler detail, family slant rules, every flag, and how `-n` differs from `--validate-only`, use the [doc site](https://andrewsipe.github.io/FontFixer/).
+The [run order](https://andrewsipe.github.io/FontCore/run-order.html) page explains why. For variable fonts, [VarFontStudio](https://github.com/andrewsipe/VarFontStudio) is a Mac app for the step after these: planning instances and their names.
 
-## Related
+## Reference
 
-- [FontNameID](https://github.com/andrewsipe/FontNameID) — name-table editing  
-- [Ebrium](https://github.com/andrewsipe/ebrium) — vertical metrics normalization  
-- [Changelog](CHANGELOG.md)
+### The four steps
+
+FontFixer works in four steps, always in this order. `--handlers` runs only some of them, and `--skip-handlers` leaves some out.
+
+| Step | What it does |
+|---|---|
+| `os2` | Updates the OS/2 table to version 4, allows the font to be embedded, detects monospace, and turns on `USE_TYPO_METRICS` |
+| `style` | Decides Upright or Italic (from STAT, then the outlines, then the filename, names and flags), then sets the italic and bold flags, the italic angle, the caret slope and CFF `ItalicAngle` to match. A variable font with a free slant or italic axis gets angle 0 |
+| `glyph` | Draws `.notdef` if it's empty, and gives the no-break space (U+00A0) the width of a space |
+| `kern` | Removes the legacy `kern` table when the GPOS table already has kerning |
+
+### Family slant review
+
+After an interactive run, FontFixer compares the fonts in each family. When the named italics make a clear split between upright and slanted, and a font's flags disagree with its side, it offers to fix the flags: Apply all, Review each, or Quit. It never changes angles.
+
+The [docs site](https://andrewsipe.github.io/FontFixer/) has every step, every option, and the rules in full. `fontfixer --help` lists the options too.
+
+## Development
+
+From a clone: `uv tool install --editable .`. The command is `fontfixer` in lowercase; on macOS, add `alias FontFixer=fontfixer` if you want the capital letters. Changes are listed in the [changelog](CHANGELOG.md).

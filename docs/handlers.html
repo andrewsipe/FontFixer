@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Handlers · FontFixer</title>
+  <title>What it fixes · FontFixer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet" />
@@ -15,10 +15,10 @@
       <a class="brand" href="index.html">FontFixer <span>docs</span></a>
       <nav class="nav" aria-label="Primary">
         <a href="index.html">Home</a>
-        <a href="handlers.html" aria-current="page">Handlers</a>
-        <a href="family-slant.html">Family slant</a>
-        <a href="flags.html">Flags</a>
-        <a href="safety.html">Safety</a>
+        <a href="handlers.html" aria-current="page">What it fixes</a>
+        <a href="family-slant.html">Family check</a>
+        <a href="flags.html">Options</a>
+        <a href="safety.html">Working safely</a>
       </nav>
       <a class="github-link" href="https://github.com/andrewsipe/FontFixer">GitHub</a>
     </div>
@@ -26,8 +26,10 @@
 
   <main>
     <p class="meta">Default pass · v2.0.3</p>
-    <h1>Handlers</h1>
-    <p class="lede">Four table-focused tidy-ups. When more than one is enabled, they always run in this order — not the order you typed them.</p>
+    <h1>What it fixes</h1>
+    <p class="lede">
+      FontFixer works in four steps. When you run more than one, they always run in this order, whatever order you typed them in.
+    </p>
 
     <ol class="steps">
       <li>
@@ -44,7 +46,7 @@
           <li><strong>Bold bit</strong> — the word “Bold” in the style name only; <code>usWeightClass</code> is not used, matching <code>fontnameid</code>.</li>
           <li><strong>macStyle</strong> — clears only bold/italic bits (does not zero the whole field).</li>
         </ul>
-        Meant to run after <code>os2</code>. Family-relative flag advice is a separate post-pass — see <a href="family-slant.html">Family slant</a>.
+        Meant to run after <code>os2</code>. Family-relative flag advice is a separate post-pass — see <a href="family-slant.html">Family check</a>.
       </li>
       <li>
         <span class="term">glyph</span>

@@ -8,24 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.0.3] - 2026-11-30
 
 ### Changed
-- A variable font with a free slope axis (slnt, or an ital range) now gets angle 0. The instance someone picks sets its slant; the default position does not, and an angle there made apps such as VarFontStudio read the whole file as italic. Extendomatic (6.96), Gothalian (-6.36), Ofform Collection (28.9) and We Benang Script (7.95) all have an upright default and now get 0. Italic files that carry a slope axis keep their angle. A second run changes nothing.
+- A variable font with a free slope axis (slnt, or an ital range) now gets angle 0. The instance someone picks sets its slant; the default position does not, and an angle there made apps such as VarFontStudio read the whole file as italic. Four fonts with an upright default, whose angles were 6.96, -6.36, 28.9 and 7.95, now get 0. Italic files that carry a slope axis keep their angle. A second run changes nothing.
 
 ## [2.0.2] - 2026-11-28
 
 ### Fixed
-- A second run no longer changes an angle the first run set. The first run replaced a wrong-sign angle on Avril with the stem lean (-16.99); the second saw a negative stored angle, skipped that step and let the old area statistic overwrite it (-11.7). A stored right lean now stays when tight stem edges are within 1.5 degrees of it. It never wins on its own: a stored angle the stems do not back (+2.13 on stems that lean -14) is still replaced. Tested by running the whole sequence twice over a 300-font sample: the second pass changes nothing.
+- A second run no longer changes an angle the first run set. The first run replaced a wrong-sign angle on one italic with the stem lean (-16.99); the second saw a negative stored angle, skipped that step and let the old area statistic overwrite it (-11.7). A stored right lean now stays when tight stem edges are within 1.5 degrees of it. It never wins on its own: a stored angle the stems do not back (+2.13 on stems that lean -14) is still replaced. Tested by running the whole sequence twice over a 300-font sample: the second pass changes nothing.
 
 ## [2.0.1] - 2026-11-28
 
 ### Fixed
-- A shallow italic whose stem edges are too noisy to show it is no longer called upright. Minerale Italic leans 2.7 degrees, but its hairline strokes make the edge measure disagree by 5 degrees and read 0; the shape of its letters and the centre line of a stem both said -2.69 and were outvoted by a 3 degree gap rule. When both of those lean at least 1.5 degrees the same way, the edges no longer decide, and the angle is written (-2.69). Its Upright partner is 0 as it should be.
+- A shallow italic whose stem edges are too noisy to show it is no longer called upright. One italic leans 2.7 degrees, but its hairline strokes make the edge measure disagree by 5 degrees and read 0; the shape of its letters and the centre line of a stem both said -2.69 and were outvoted by a 3 degree gap rule. When both of those lean at least 1.5 degrees the same way, the edges no longer decide, and the angle is written (-2.69). Its Upright partner is 0 as it should be.
 
 ## [2.0.0] - 2026-11-28
 
 ### Changed
 - The italic angle now follows the slope flag, the convention validators check (Font Bakery's `italic_angle` expects 0 on a font that is not italic and compares only the sign for an italic):
   - A font decided Upright gets angle 0, whatever its outlines or stored angle.
-  - A font decided Italic gets the right lean its outlines show, as a negative angle. A positive or zero stored angle is replaced when the stem edges agree on a right lean (Avril +8.35 becomes -16.99, F37 Apex +15.63 becomes -15.59), and a positive angle with no lean to read has its sign fixed. A stem lean to the left leaves the angle alone, and a font named Backslant or Reverse keeps a positive angle.
+  - A font decided Italic gets the right lean its outlines show, as a negative angle. A positive or zero stored angle is replaced when the stem edges agree on a right lean (+8.35 becomes -16.99, +15.63 becomes -15.59), and a positive angle with no lean to read has its sign fixed. A stem lean to the left leaves the angle alone, and a font named Backslant or Reverse keeps a positive angle.
   - A font whose slope is a free `ital` or `slnt` axis is neither, so its angle is still the lean at the default position.
 - The one-by-one rules this replaces are gone: the angle overrides in `slope_overrides.txt` (added in 1.10.0, FontCore 0.20.0) and the rule that zeroed Upright fonts with a lean axis (1.9.2). There is no list to keep.
 
@@ -40,14 +40,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.9.3] - 2026-11-28
 
 ### Fixed
-- 1.9.2 zeroed the italic angle of every Upright font that has a lean axis, including fonts that lean at their default. About 30 fonts were hit (PP Pangram Sans, Blak, Big Sauce, Varp, ABC UKR, F37 Grind and others): their stems measured 12 to 30 degrees at the default, matching the angle they already had, and the angle was zeroed anyway. The rule now zeroes only when an axis moves the lean AND the default outlines do not lean. A font that leans at its default keeps the lean at the default position (a slant axis whose default sits at its end, TWK Burns at 15, Grotek Flatpak at 34.7). Run FontFixer again on a folder that 1.9.2 touched to put those angles back.
+- 1.9.2 zeroed the italic angle of every Upright font that has a lean axis, including fonts that lean at their default. About 30 fonts were hit: their stems measured 12 to 30 degrees at the default, matching the angle they already had, and the angle was zeroed anyway. The rule now zeroes only when an axis moves the lean AND the default outlines do not lean. A font that leans at its default keeps the lean at the default position (a slant axis whose default sits at its end, at 15 or 34.7 degrees). Run FontFixer again on a folder that 1.9.2 touched to put those angles back.
 - The instancer's complaint about a font's own bad `avar` table is no longer printed while the lean axes are measured.
 
 ## [1.9.2] - 2026-11-28
 
 ### Changed
-- On a font decided Upright, the italic angle is written as 0 when a variable axis moves the stem lean (FontCore `lean_axes` sets each axis to each end of its range and measures again, so it works whatever the axis is called). TWK Burns, whose `ROTA` axis swings the lean from 15 to -15 degrees, and Grotek Flatpak, whose `hght` axis flattens a 34.7 degree lean to 0, are upright as shipped and the lean belongs to the axis. An Upright font whose lean is fixed (a backslant script) keeps its measured angle, and an Italic font keeps the angle at its default position.
-- This replaces 1.9.1's rule that held back any confirmed lean over 10 degrees on an Upright font. That rule was built on a guess that Grotek's edges were an extrusion artifact; the per-glyph view shows they are the letters' real lean, but the lean is set by an axis, which is the reason that now applies.
+- On a font decided Upright, the italic angle is written as 0 when a variable axis moves the stem lean (FontCore `lean_axes` sets each axis to each end of its range and measures again, so it works whatever the axis is called). A font whose rotation axis swings the lean from 15 to -15 degrees, and a 3D display font whose height axis flattens a 34.7 degree lean to 0, are upright as shipped and the lean belongs to the axis. An Upright font whose lean is fixed (a backslant script) keeps its measured angle, and an Italic font keeps the angle at its default position.
+- This replaces 1.9.1's rule that held back any confirmed lean over 10 degrees on an Upright font. That rule was built on a guess that a 3D display font's edges were an extrusion artifact; the per-glyph view shows they are the letters' real lean, but the lean is set by an axis, which is the reason that now applies.
 
 ## [1.9.1] - 2026-11-28
 
@@ -89,9 +89,9 @@ FontCore 0.11.9 vendored (see `FontCore/VENDOR.md`).
 
 ### Fixed
 - nameID 2 (Regular / Italic / Bold / Bold Italic) follows the italic flags when FontFixer changes them, in the style pass and in the family slant review. Before, the flags were corrected and ID2 kept the old value until fontnameid ran.
-- The family slant review no longer reads the `Upright Italic` marker (the ID17 of a font with a free slope) as an italic name, so free-slope fonts such as `FL_ScienceSans*-Variable` are not told to set italic flags at an angle of 0. The filename now counts as a name cue (`BT_Circuit-VariableItalic`).
-- A variable font whose `ital` axis never reaches upright (BT_Circuit, Costaline) is read as Italic, so the style pass sets its italic flags.
-- The filename's own slope word (`QualionNeue-VariableOblique`) keeps the Oblique bit; the style pass used to clear it and the review set it again on every run.
+- The family slant review no longer reads the `Upright Italic` marker (the ID17 of a font with a free slope) as an italic name, so free-slope fonts such as `AB_ProbeSans*-Variable` are not told to set italic flags at an angle of 0. The filename now counts as a name cue (`AB_Probe-VariableItalic`).
+- A variable font whose `ital` axis never reaches upright is read as Italic, so the style pass sets its italic flags.
+- The filename's own slope word (`Probe-VariableOblique`) keeps the Oblique bit; the style pass used to clear it and the review set it again on every run.
 
 ## [1.6.0] - 2026-11-26
 
@@ -181,7 +181,7 @@ FontCore 0.4.0 vendored (see `FontCore/VENDOR.md`).
 
 ### Fixed
 - **Family slant review:** Prefer nameID 16 (typographic family) over nameID 1 so
-  RIBBI-split weights (`Babel Black`, `Babel Book`, …) group as one family instead
+  RIBBI-split weights (`Probe Black`, `Probe Book`, …) group as one family instead
   of dozens of “incomplete (only one cut)” skips
 
 ### Changed
