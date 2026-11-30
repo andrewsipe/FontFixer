@@ -25,7 +25,7 @@
   </header>
 
   <main>
-    <p class="meta">Default pass · v1.3.4</p>
+    <p class="meta">Default pass · v2.0.3</p>
     <h1>Handlers</h1>
     <p class="lede">Four table-focused tidy-ups. When more than one is enabled, they always run in this order — not the order you typed them.</p>
 
@@ -36,10 +36,12 @@
       </li>
       <li>
         <span class="term">style</span>
-        Sync italic/bold angles and flags across <code>post</code>, <code>hhea</code>, OS/2, <code>head</code>, and CFF <code>ItalicAngle</code>.
+        Set the italic and bold flags and the italic angle, and keep them in step across <code>post</code>, <code>hhea</code>, OS/2, <code>head</code> and CFF.
         <ul>
-          <li><strong>Angles</strong> — median of uppercase stem-glyph samples via cmap (<code>H</code>/<code>I</code>/<code>N</code>, with <code>uniXXXX</code> fallbacks). Samples below a 2° floor are ignored; dominant sign preferred. Named italics keep a non-zero <code>post</code> angle when measurement is weak. Non-zero roman angles are allowed.</li>
-          <li><strong>Italic / oblique bits</strong> — follow name labels only. Measured slant does <em>not</em> mark a Roman as italic. Bold weight (700 / “Bold”) stays intentional.</li>
+          <li><strong>Upright or italic</strong> — decided once per run for each family, comparing a font with its partner: STAT first, then the lean of the outlines, then the filename, names and flags. Your flags and names can be wrong after earlier runs, so they only count when nothing stronger decides. A variable font's slope comes from its own tables (<code>fvar</code>, STAT, instances). Oblique names keep the oblique bit.</li>
+          <li><strong>Angle follows the decision</strong> — Upright gets 0. Italic gets the lean of the stems, negative for a right lean; an angle already in the font stays when the stems agree with it within 1.5°, so a second run changes nothing. A font named Backslant or Reverse may keep a positive angle. A variable font with a free slant or italic axis gets 0: the instance you pick sets its slant. The caret slope and CFF <code>ItalicAngle</code> follow the angle.</li>
+          <li><strong>Check the lean</strong> — when the decision and the outlines disagree (an Upright whose stems lean, an Italic with no right lean to measure), FontFixer changes nothing for that font and lists it at the end of the run to check by eye.</li>
+          <li><strong>Bold bit</strong> — the word “Bold” in the style name only; <code>usWeightClass</code> is not used, matching <code>fontnameid</code>.</li>
           <li><strong>macStyle</strong> — clears only bold/italic bits (does not zero the whole field).</li>
         </ul>
         Meant to run after <code>os2</code>. Family-relative flag advice is a separate post-pass — see <a href="family-slant.html">Family slant</a>.

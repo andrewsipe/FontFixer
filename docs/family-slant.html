@@ -26,7 +26,7 @@
   </header>
 
   <main>
-    <p class="meta">Post-pass · v1.3.4</p>
+    <p class="meta">Post-pass · v2.0.3</p>
     <h1>Family slant review</h1>
     <p class="lede">
       After the per-file handlers finish, FontFixer can compare measured italic angles <em>within each family</em> and recommend italic/oblique <strong>flag</strong> fixes when siblings disagree with the upright vs slanted picture. Angles are never rewritten here.
@@ -63,12 +63,12 @@
       <tbody>
         <tr>
           <td>Angles / caret / CFF</td>
-          <td>Measurement-driven (multi-glyph median; named italics keep a non-zero angle if measurement is weak)</td>
+          <td>Follow the Upright or Italic decision (0 for Upright and for a free slope axis; the stem lean for Italic)</td>
           <td>Not rewritten</td>
         </tr>
         <tr>
           <td>Italic / oblique bits</td>
-          <td>Name labels only — measured slant does not mark a Roman as italic</td>
+          <td>The run-wide Upright or Italic decision (STAT, then the outlines, then filename, names and flags)</td>
           <td>May recommend SET/CLEAR when siblings show a clear upright vs slanted split</td>
         </tr>
         <tr>

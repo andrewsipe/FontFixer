@@ -129,8 +129,6 @@ FontCore 0.7.0 vendored (see `FontCore/VENDOR.md`).
 ### Fixed
 - With `-j N` (or `-j 0`) the console output was out of order: each font's `UPDATED` lines were printed straight from the worker processes, so they appeared before the file's header, after it, or mixed with other fonts, and color codes were sometimes cut in half. Each worker now sends its output back with its result, and the parent prints one block per font: the `PARSING File n of N` header, what the handlers changed, then the result and where it was saved. Single-worker runs are unchanged. The blocks appear in the order the fonts finish, not the input order.
 
-## [Unreleased]
-
 ### Changed
 - Install and update instructions use `uv tool install` / `uv tool upgrade` (pipx is no longer mentioned).
 

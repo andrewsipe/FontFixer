@@ -26,10 +26,10 @@
   </header>
 
   <main>
-    <p class="meta">Documentation · v1.3.4</p>
+    <p class="meta">Documentation · v2.0.3</p>
     <h1>OpenType tidy-up, one pass</h1>
     <p class="lede">
-      <code>fontfixer</code> opens each font once, runs selected handlers, and writes once. Style angles are measurement-driven; italic/oblique bits follow names. An optional family slant review can recommend flag fixes after the run. Structural step between naming (FontNameID) and metrics (ebrium).
+      <code>fontfixer</code> opens each font once, runs selected handlers, and writes once. Each font is decided Upright or Italic from its tables and outlines, and the italic angle follows that decision. An optional family slant review can recommend flag fixes after the run. Structural step between naming (FontNameID) and metrics (ebrium).
     </p>
 
     <div class="callout warn">
@@ -42,7 +42,7 @@ fontfixer --validate-only -v fonts/</code></pre>
     <div class="card-grid">
       <a class="card" href="handlers.html">
         <h2>Handlers</h2>
-        <p>os2 → style → glyph → kern — angles vs name-driven flags, and why order matters.</p>
+        <p>os2 → style → glyph → kern — how upright and italic are decided, and why order matters.</p>
       </a>
       <a class="card" href="family-slant.html">
         <h2>Family slant</h2>
