@@ -325,3 +325,11 @@ def test_the_angle_is_the_same_on_a_second_pass():
     first = FontStyleAnalyzer(f).italic_angle
     f["post"].italicAngle = first
     assert FontStyleAnalyzer(f).italic_angle == pytest.approx(first)
+
+
+def test_a_free_slope_font_gets_angle_zero_whatever_its_default_leans():
+    # Extendomatic, Gothalian, Ofform, We Benang: the instance picked sets the slant, and the default is upright.
+    analyzer = FontStyleAnalyzer(font(shear_degrees=8.0, style="Regular"))
+    analyzer._slope_free = True
+    analyzer._is_italic = False
+    assert analyzer._calculate_italic_angle() == 0.0

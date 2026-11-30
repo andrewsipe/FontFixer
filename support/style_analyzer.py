@@ -182,9 +182,10 @@ class FontStyleAnalyzer:
         """The angle follows the slope flag, the convention validators check (Font Bakery's italic_angle).
 
         Decided Upright: 0. Decided Italic: the lean the outlines show, negative for a right lean. A font whose slope is a
-        free axis (slnt or ital) is neither, so its angle is the lean at the default position, as before. Nothing here
-        is a list a person keeps: what cannot be settled is reported by slant_notes() instead."""
-        if not self.is_italic and not self._slope_free:
+        free axis (slnt or ital) is 0: the instance a person picks sets the slant, not the default position, and an
+        angle there makes apps (VarFontStudio among them) read the whole file as italic. Nothing here is a list a
+        person keeps: what cannot be settled is reported by slant_notes() instead."""
+        if not self.is_italic:
             return 0.0
         kept = self._stored_angle_the_stems_back()
         if kept is not None:

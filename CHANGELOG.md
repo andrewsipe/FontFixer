@@ -5,6 +5,11 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.3] - 2026-11-30
+
+### Changed
+- A variable font with a free slope axis (slnt, or an ital range) now gets angle 0. The instance someone picks sets its slant; the default position does not, and an angle there made apps such as VarFontStudio read the whole file as italic. Extendomatic (6.96), Gothalian (-6.36), Ofform Collection (28.9) and We Benang Script (7.95) all have an upright default and now get 0. Italic files that carry a slope axis keep their angle. A second run changes nothing.
+
 ## [2.0.2] - 2026-11-28
 
 ### Fixed
