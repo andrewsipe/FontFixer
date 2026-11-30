@@ -394,7 +394,7 @@ class FontStyleAnalyzer:
             return False
         if check.measured is None or check.verdict == "unmeasurable" or abs(check.measured) >= 0.5:
             return False
-        # Edges that read upright are not the last word when two other measures agree on a shallow lean: Minerale's hairline
+        # Edges that read upright are not the last word when two other measures agree on a shallow lean: a shallow italic's hairline
         # edges disagree by 5 degrees and read 0, while the shape of its letters and the centre line of a stem both say
         # -2.7. A slight italic is still an italic.
         try:

@@ -125,7 +125,7 @@ def _name_record_text(font: TTFont, name_ids: Sequence[int]) -> Optional[str]:
     """Return the first non-empty name string, respecting *name_ids* priority.
 
     Walks IDs in order (e.g. typographic 16 before legacy 1) so RIBBI-split
-    families like ``Babel Black`` / ``Babel Book`` still group under ``Babel``.
+    families like ``Probe Black`` / ``Probe Book`` still group under ``Probe``.
     Within each ID, prefer Windows English, then any platform/lang.
     """
     if "name" not in font:

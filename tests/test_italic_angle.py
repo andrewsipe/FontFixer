@@ -217,14 +217,14 @@ def test_the_real_second_measure_confirms_clean_sheared_stems(monkeypatch):
 # ---- the angle follows the slope flag ------------------------------------------------------------------------------
 
 def test_a_font_decided_upright_gets_angle_zero_whatever_its_outlines_or_stored_angle(monkeypatch):
-    # TWK Burns, Grotek Flatpak, a backslant script, a stale 6.38: Upright means 0, the convention validators check.
+    # A rotation-axis font, a 3D display font, a backslant script, a stale 6.38: Upright means 0, the convention validators check.
     f = font(shear_degrees=15.0, glyphs=("H", "I", "N"), style="Regular")
     f["post"].italicAngle = 13.15
     assert angle(f) == 0.0
 
 
 def test_an_italic_with_a_positive_stored_angle_takes_the_right_lean_its_stems_show():
-    # Avril: stored +8.35, stems lean right 17 degrees.
+    # One italic: stored +8.35, stems lean right 17 degrees.
     f = font(shear_degrees=17.0, glyphs=("H", "I", "N"), style="Italic")
     f["post"].italicAngle = 8.35
     assert angle(f) == pytest.approx(-17.0, abs=0.6)
@@ -237,14 +237,14 @@ def test_an_italic_with_angle_zero_takes_the_lean_its_stems_show():
 
 
 def test_an_italic_whose_stems_lean_left_keeps_its_positive_angle():
-    # RLHorizon: named Italic, stems lean the other way: a true backslant, reported not flipped.
+    # A backslant italic: named Italic, stems lean the other way: a true backslant, reported not flipped.
     f = font(shear_degrees=-12.0, glyphs=("H", "I", "N"), style="Italic")
     f["post"].italicAngle = 11.16
     assert angle(f) > 0
 
 
 def test_an_italic_whose_outlines_read_upright_loses_a_stale_angle_and_is_noted():
-    # Baxos: flagged Italic, stored +3.07, stems upright. The outlines are the evidence, so the stale angle goes to 0 and
+    # One italic: flagged Italic, stored +3.07, stems upright. The outlines are the evidence, so the stale angle goes to 0 and
     # the note says the flag and the outlines do not agree.
     f = font(shear_degrees=0.0, glyphs=("H", "I", "N"), style="Italic")
     f["post"].italicAngle = 3.07
@@ -280,7 +280,7 @@ def test_a_clean_italic_and_a_clean_upright_have_nothing_to_note():
 # ---- a shallow italic whose stem edges are too noisy to show it ------------------------------------------------
 
 def test_a_shallow_italic_is_kept_when_the_shape_and_the_centre_line_agree_the_edges_do_not(monkeypatch):
-    # Minerale: edges read 0 (spread 5 degrees, hairline strokes), shape -2.69, centre line -2.69.
+    # A shallow italic: edges read 0 (spread 5 degrees, hairline strokes), shape -2.69, centre line -2.69.
     from FontCore import core_slant_measure
 
     f = font(shear_degrees=0.0, glyphs=("H", "I", "N"), style="Italic")
@@ -321,14 +321,14 @@ def test_a_stored_angle_the_stems_do_not_back_is_still_replaced(monkeypatch):
 
 def test_the_angle_is_the_same_on_a_second_pass():
     f = font(shear_degrees=17.0, glyphs=("H", "I", "N"), style="Italic")
-    f["post"].italicAngle = 8.35  # wrong sign, the way Avril arrived
+    f["post"].italicAngle = 8.35  # wrong sign, the way one italic arrived
     first = FontStyleAnalyzer(f).italic_angle
     f["post"].italicAngle = first
     assert FontStyleAnalyzer(f).italic_angle == pytest.approx(first)
 
 
 def test_a_free_slope_font_gets_angle_zero_whatever_its_default_leans():
-    # Extendomatic, Gothalian, Ofform, We Benang: the instance picked sets the slant, and the default is upright.
+    # Free-slope fonts with an upright default: the instance picked sets the slant, and the default is upright.
     analyzer = FontStyleAnalyzer(font(shear_degrees=8.0, style="Regular"))
     analyzer._slope_free = True
     analyzer._is_italic = False
