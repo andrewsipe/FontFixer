@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fontfixer"
-version = "2.0.3"
-description = "Simple OpenType tidy-up (OS/2, style, glyphs, kern) in a single pass"
+version = "2.1.0"
+description = "Simple OpenType tidy-up (OS/2, style, glyphs, kern, dates) in a single pass"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [

@@ -1,6 +1,6 @@
 # FontFixer
 
-**Version 2.0.3** · [Docs](https://andrewsipe.github.io/FontFixer/)
+**Version 2.1.0** · [Docs](https://andrewsipe.github.io/FontFixer/)
 
 Fonts collected from different places often carry small technical mistakes: an italic that isn't marked as italic, an upright font that claims to slant, a missing placeholder glyph, leftover tables from older tools. Apps notice these, and they show up as fonts that won't link into a family, a cursor that leans the wrong way, or odd spacing.
 
@@ -13,6 +13,7 @@ Fonts collected from different places often carry small technical mistakes: an i
 - **Compatibility settings.** Brings older fonts up to date so apps read them consistently, and marks monospaced fonts as monospaced.
 - **Small glyph fixes.** Makes sure the placeholder glyph is drawn and the non-breaking space is as wide as a normal space.
 - **Old kerning.** Removes an outdated kerning table when the font already has modern kerning.
+- **Created and modified dates.** Repairs dates saved the wrong way (as a Unix time, the warning fontTools shows as "'created' timestamp seems very low"), keeping the real date when there is one.
 
 When FontFixer can't tell what's right, for example an upright font whose letters clearly lean, it changes nothing for that font and lists it at the end so you can look.
 
@@ -60,9 +61,9 @@ The [run order](https://andrewsipe.github.io/FontCore/run-order.html) page expla
 
 ## Reference
 
-### The four steps
+### The five steps
 
-FontFixer works in four steps, always in this order. `--handlers` runs only some of them, and `--skip-handlers` leaves some out.
+FontFixer works in five steps, always in this order. `--handlers` runs only some of them, and `--skip-handlers` leaves some out.
 
 | Step | What it does |
 |---|---|
@@ -70,6 +71,7 @@ FontFixer works in four steps, always in this order. `--handlers` runs only some
 | `style` | Decides Upright or Italic (from STAT, then the outlines, then the filename, names and flags), then sets the italic and bold flags, the italic angle, the caret slope and CFF `ItalicAngle` to match. A variable font with a free slant or italic axis gets angle 0 |
 | `glyph` | Draws `.notdef` if it's empty, and gives the no-break space (U+00A0) the width of a space |
 | `kern` | Removes the legacy `kern` table when the GPOS table already has kerning |
+| `dates` | Repairs the `head` created and modified dates when they're stored as a Unix time or out of range. A Unix time that reads as a real date (1984 to now) keeps that date. A value that isn't a date gets a stand-in: modified becomes the time of the run, created copies modified |
 
 ### Family slant review
 

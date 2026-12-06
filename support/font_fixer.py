@@ -20,6 +20,7 @@ from .data_models import (
     HANDLER_STYLE,
     HANDLER_GLYPH,
     HANDLER_KERN,
+    HANDLER_DATES,
 )
 from .corruption_detection import CorruptionDetector
 from .handlers.base_handler import TableHandler
@@ -28,6 +29,7 @@ from .handlers import (
     StyleConsistencyHandler,
     GlyphHandler,
     KernHandler,
+    DatesHandler,
 )
 
 # Define handler classes in execution order
@@ -37,6 +39,7 @@ HANDLER_CLASSES = [
     (StyleConsistencyHandler, HANDLER_STYLE.full_name),
     (GlyphHandler, HANDLER_GLYPH.full_name),
     (KernHandler, HANDLER_KERN.full_name),
+    (DatesHandler, HANDLER_DATES.full_name),
 ]
 
 try:
@@ -178,6 +181,10 @@ class FontFixer:
            - Removes legacy kern table when GPOS has kern/vkrn features
            - No dependencies on other handlers
 
+        5. DatesHandler (Independent)
+           - Repairs head created/modified dates stored as Unix time or out of range
+           - Reads the stored bytes, so it does not depend on other handlers touching head
+
         If the order is changed:
         - StyleConsistencyHandler may fail if OS/2 is still v0-v3
         - Style flags may be incorrectly set if OS/2 version upgrade happens after style fixes
@@ -234,11 +241,9 @@ class FontFixer:
                     handler_validations = handler.validate()
                     result.validations[handler_name] = handler_validations
 
-                    # Fix (skip if validate_only)
-                    if validate_only:
-                        handler_changed = False
-                    else:
-                        handler_changed = handler.fix()
+                    # Fix. In validate-only the fixes run on the font in memory so the report shows what a real
+                    # run would change (later handlers see earlier fixes, as they would); the font is never saved.
+                    handler_changed = handler.fix()
                     if handler_changed:
                         any_changed = True
                         handler_changes = handler.get_changes()
@@ -295,8 +300,11 @@ class FontFixer:
                 # Skip attempting to save this font
                 any_changed = False
 
+            if any_changed and validate_only:
+                result.success = True
+                result.would_modify = True
             # Only save if fixes were actually applied
-            if any_changed:
+            elif any_changed:
                 # Determine output path
                 if output_dir:
                     output_path = output_dir / font_path.name

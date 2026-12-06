@@ -25,10 +25,10 @@
   </header>
 
   <main>
-    <p class="meta">Default pass · v2.0.3</p>
+    <p class="meta">Default pass · v2.1.0</p>
     <h1>What it fixes</h1>
     <p class="lede">
-      FontFixer works in four steps. When you run more than one, they always run in this order, whatever order you typed them in.
+      FontFixer works in five steps. When you run more than one, they always run in this order, whatever order you typed them in.
     </p>
 
     <ol class="steps">
@@ -56,6 +56,16 @@
         <span class="term">kern</span>
         Remove the legacy <code>kern</code> table when GPOS advertises <code>kern</code> or <code>vkrn</code> (not merely when any GPOS table exists). Independent.
       </li>
+      <li>
+        <span class="term">dates</span>
+        Repair the <code>head</code> created and modified dates. OpenType counts seconds from 1904; some tools write a Unix time (seconds from 1970) instead, and fontTools warns <code>'created' timestamp seems very low; regarding as unix timestamp</code>. FontFixer reads the stored value, not fontTools' guess.
+        <ul>
+          <li><strong>A Unix time that reads as a real date</strong> (1984 to now) keeps that date, converted to the 1904 count.</li>
+          <li><strong>Junk above 32 bits</strong> (<code>timestamp out of range</code>) is dropped, as fontTools does when it reads the font.</li>
+          <li><strong>A value that isn't a date</strong> (0, or a few seconds) gets a stand-in: modified becomes the time of the run; created copies modified, so it never lands after it.</li>
+        </ul>
+        Once a date is repaired, the fontTools warning for it is no longer listed for that font. With <code>--validate-only</code> nothing is repaired and the warning stays. Independent.
+      </li>
     </ol>
 
     <h2>Family slant review</h2>
@@ -65,7 +75,7 @@
     <p><a href="family-slant.html">Full family slant rules →</a></p>
 
     <h2>Selecting handlers</h2>
-    <p><code>--handlers</code> and <code>--skip-handlers</code> are mutually exclusive. Names are comma-separated. Selection is filtered back into canonical order (os2 → style → glyph → kern).</p>
+    <p><code>--handlers</code> and <code>--skip-handlers</code> are mutually exclusive. Names are comma-separated. Selection is filtered back into canonical order (os2 → style → glyph → kern → dates).</p>
     <pre><code>fontfixer --handlers os2,style fonts/
 fontfixer --skip-handlers kern fonts/</code></pre>
 

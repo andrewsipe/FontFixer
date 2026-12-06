@@ -49,7 +49,7 @@
       </thead>
       <tbody>
         <tr><td><code>-o, --output-dir DIR</code></td><td>Write fixed fonts to <code>DIR</code> instead of overwriting (created if missing; not created during <code>-n</code> / <code>--validate-only</code>)</td></tr>
-        <tr><td><code>--validate-only</code></td><td>Open each font and report problems; apply no fixes</td></tr>
+        <tr><td><code>--validate-only</code></td><td>Open each font and show what would be fixed; save nothing</td></tr>
         <tr><td><code>-n, --dry-run</code></td><td>List files and handlers that would run, then exit — fonts are <strong>not</strong> opened</td></tr>
         <tr><td><code>--no-quarantine</code></td><td>Leave corrupted fonts in place (default: move to <code>&lt;input&gt;/_quarantine/</code>)</td></tr>
       </tbody>
@@ -61,7 +61,7 @@
         <tr><th>Flag</th><th>Meaning</th></tr>
       </thead>
       <tbody>
-        <tr><td><code>--handlers LIST</code></td><td>Run only these handlers, comma-separated (<code>os2,style,glyph,kern</code>)</td></tr>
+        <tr><td><code>--handlers LIST</code></td><td>Run only these handlers, comma-separated (<code>os2,style,glyph,kern,dates</code>)</td></tr>
         <tr><td><code>--skip-handlers LIST</code></td><td>Run everything except these handlers</td></tr>
       </tbody>
     </table>

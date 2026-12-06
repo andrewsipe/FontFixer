@@ -134,6 +134,21 @@ def capture_fonttools_warnings():
         collected.extend(text if n == 1 else f"{text} (x{n})" for text, n in messages.items())
 
 
+def drop_repaired_date_warnings(warnings: list, result: dict) -> list:
+    """Leave out fontTools' "'created' timestamp ..." warnings for a date the dates handler repaired in this run.
+
+    The warning describes the stored value; once FontFixer writes a sound date it no longer applies. In a
+    validate-only run, or when the dates handler is skipped, nothing is repaired and the warning stays.
+    """
+    from .data_models import HANDLER_DATES
+
+    changes = (result.get("changes") or {}).get(HANDLER_DATES.full_name) or {}
+    if not result.get("was_modified"):
+        return list(warnings)
+    repaired = [stamp for stamp, change in changes.items() if change.get("changed")]
+    return [w for w in warnings if not any(w.startswith(f"'{stamp}' timestamp ") for stamp in repaired)]
+
+
 _RIBBI = {"regular": (False, False), "italic": (False, True), "bold": (True, False), "bold italic": (True, True)}
 
 

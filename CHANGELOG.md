@@ -5,6 +5,14 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-06
+
+### Added
+- A `dates` step repairs the `head` created and modified dates when a font stores them as a Unix time (seconds from 1970, where OpenType counts from 1904), the cause of fontTools' "'created' timestamp seems very low; regarding as unix timestamp" warning, or with junk above 32 bits ("timestamp out of range"). The stored value is checked, since fontTools has already guessed by the time the font is open. A Unix time that reads as a real date (1984 to now) keeps that date. A value that isn't a date gets a stand-in: modified becomes the time of the run and created copies modified. Once a date is repaired, its fontTools warning is no longer listed for that font. `--validate-only` reports the dates and changes nothing; `--skip-handlers dates` leaves them alone. A second run changes nothing.
+
+### Changed
+- `--validate-only` now shows what a real run would change. The fixes run on each font in memory and are never saved, and the changes print under `DRY UPDATED` with a closing "Would update N" sentence. Before, every step reported "Already compliant" in this mode, even for a font it would have fixed.
+
 ## [2.0.3] - 2026-11-30
 
 ### Changed

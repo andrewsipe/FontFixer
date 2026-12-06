@@ -63,7 +63,7 @@ console = cs.get_console()
 
 # Import FontFixer modules (relative for installed package)
 from FontFixer.support.font_fixer import FontFixer
-from FontFixer.support.utilities import capture_fonttools_warnings
+from FontFixer.support.utilities import capture_fonttools_warnings, drop_repaired_date_warnings
 from FontCore.core_run_report import FileReport, Line, RunReporter
 from FontFixer.support.data_models import (
     HandlerSpec,
@@ -124,7 +124,7 @@ def _calculate_statistics(results: list[Dict]) -> ProcessingStats:
             if r.get("quarantined", False):
                 stats.quarantined += 1
             continue
-        if r.get("was_modified", False):
+        if r.get("was_modified", False) or r.get("would_modify", False):
             stats.updated += 1
             for handler, changes in r.get("changes", {}).items():
                 for prop, change in changes.items():
@@ -211,12 +211,13 @@ HANDLER_BLURBS = {
     "style": "sync italic/bold angles and flags across post, hhea, OS/2, head, CFF (after os2)",
     "glyph": "ensure .notdef is drawn; ensure nbsp (U+00A0) matches space width; repair advances stored as overflow",
     "kern": "remove legacy kern table when GPOS kern/vkrn is present",
+    "dates": "repair created and modified dates stored as Unix time or out of range (head)",
 }
 
-DESCRIPTION = "Tidy OpenType fonts in a single pass (OS/2, style flags, glyphs, kern)."
+DESCRIPTION = "Tidy OpenType fonts in a single pass (OS/2, style flags, glyphs, kern, dates)."
 
 EXAMPLES = [
-    ("fontfixer --validate-only -v fonts/", "report problems, apply no changes"),
+    ("fontfixer --validate-only -v fonts/", "show what would be fixed; save nothing"),
     ("fontfixer -o tidy/ fonts/", "write tidied copies to tidy/"),
     ("fontfixer -r -j 0 fonts/", "tidy a whole tree in place, all CPU cores"),
     ("fontfixer --handlers os2,style fonts/", "only OS/2 and style tidy-ups"),
@@ -281,7 +282,7 @@ def build_parser(version: str, handlers: dict[str, str]) -> argparse.ArgumentPar
     g_out.add_argument(
         "--validate-only",
         action="store_true",
-        help="open each font and report problems, but apply no fixes",
+        help="open each font and show what would be fixed, but save nothing",
     )
     g_out.add_argument(
         "-n",
@@ -451,7 +452,7 @@ def process_font_wrapper(args: Tuple[Path, ProcessingConfig]) -> Dict:
             shared.file = previous_file
     data = result.to_dict()  # Convert to dict for multiprocessing compatibility
     data["output"] = captured.getvalue()
-    data["fonttools_warnings"] = warnings
+    data["fonttools_warnings"] = drop_repaired_date_warnings(warnings, data)
     return data
 
 
@@ -570,7 +571,33 @@ def _display_handler_list(config: ProcessingConfig):
     ).emit(console)
 
 
-_reporter = RunReporter()
+class _FixReporter(RunReporter):
+    """The shared reporter, plus a preview mode for --validate-only: changes print under DRY labels, and the
+    closing sentence says "Would update" under "Preview"."""
+
+    preview = False
+
+    def body(self, report: FileReport) -> None:
+        if not self.preview:
+            return super().body(report)
+        for what, details in report.changes:
+            indicator = cs.StatusIndicator("updated", dry_run=True).add_message(what)
+            for line in details:
+                indicator.add_item(line)
+            indicator.emit(self.console)
+        super().body(FileReport(report.name, report.outcome, changes=[], lines=report.lines))
+
+    def summary(self) -> None:
+        if not self.preview:
+            return super().summary()
+        c = self.counts
+        indicator = cs.StatusIndicator("success" if not c["error"] else "warning", dry_run=True)
+        indicator.add_message("Preview")
+        indicator.add_item(cs.fmt_run_sentence(c["updated"], c["unchanged"], c["error"], c["skipped"], dry_run=True))
+        indicator.emit(self.console)
+
+
+_reporter = _FixReporter()
 
 
 def _file_report(result: Dict, verbose: bool = False) -> FileReport:
@@ -601,13 +628,14 @@ def _file_report(result: Dict, verbose: bool = False) -> FileReport:
         lines.append(Line("unchanged", f"Already compliant: {', '.join(unchanged)}"))
     if result.get("was_modified") and result.get("output_path"):
         lines.append(Line("saved", file=str(result["output_path"])))
-    outcome = "updated" if result.get("was_modified") else "unchanged"
+    outcome = "updated" if result.get("was_modified") or result.get("would_modify") else "unchanged"
     return FileReport(name, outcome, changes=changes, lines=lines)
 
 
 def process_all_fonts(config: ProcessingConfig, font_paths: list[Path]) -> list[Dict]:
     """Process all fonts (sequential or parallel)."""
     _reporter.total = len(font_paths)
+    _reporter.preview = config.validate_only
     if config.num_workers == 1:
         return _process_sequential(config, font_paths)
     else:
@@ -641,7 +669,7 @@ def _process_sequential(config: ProcessingConfig, font_paths: list[Path]) -> lis
             )
 
         result_dict = result.to_dict()  # Convert for display and storage
-        result_dict["fonttools_warnings"] = warnings
+        result_dict["fonttools_warnings"] = drop_repaired_date_warnings(warnings, result_dict)
         results.append(result_dict)
         _reporter.body(_file_report(result_dict, config.verbose))
 
@@ -712,11 +740,11 @@ def display_summary(config: ProcessingConfig, results: list[Dict]):
 
     # Show most common fixes applied
     if stats.updated > 0 and stats.common_fixes:
-        _display_common_fixes(stats.common_fixes)
+        _display_common_fixes(stats.common_fixes, preview=config.validate_only)
 
     # Show handler-level statistics
     if stats.handler_changed_counts or stats.handler_unchanged_counts:
-        _display_handler_statistics(stats.handler_changed_counts, stats.handler_unchanged_counts)
+        _display_handler_statistics(stats.handler_changed_counts, stats.handler_unchanged_counts, preview=config.validate_only)
 
     _display_slant_notes(results)
 
@@ -738,7 +766,7 @@ def _display_slant_notes(results: list[Dict]) -> None:
         cs.emit(f"  {name}: {'; '.join(notes)}", console=console)
 
 
-def _display_common_fixes(common_fixes: dict[str, int]):
+def _display_common_fixes(common_fixes: dict[str, int], preview: bool = False):
     """Display most common fixes applied (from precomputed stats)."""
     if not common_fixes:
         return
@@ -746,9 +774,8 @@ def _display_common_fixes(common_fixes: dict[str, int]):
         common_fixes.items(), key=lambda x: x[1], reverse=True
     )[:TOP_FIXES_TO_DISPLAY]
     cs.emit("", console=console)
-    cs.StatusIndicator("info").add_message("Most common fixes applied:").emit(
-        console
-    )
+    title = "Most common fixes a real run would apply:" if preview else "Most common fixes applied:"
+    cs.StatusIndicator("info").add_message(title).emit(console)
     for fix, count in top_fixes:
         cs.emit(f"  · {fix}: {count} file(s)", console=console)
 
@@ -756,6 +783,7 @@ def _display_common_fixes(common_fixes: dict[str, int]):
 def _display_handler_statistics(
     handler_changed_counts: dict[str, int],
     handler_unchanged_counts: dict[str, int],
+    preview: bool = False,
 ):
     """Display handler-level statistics (from precomputed counts)."""
     if not handler_changed_counts and not handler_unchanged_counts:
@@ -771,18 +799,19 @@ def _display_handler_statistics(
     indicator = cs.StatusIndicator("success").add_message("Handler Statistics")
     indicator.add_item(
         f"Handlers evaluated: {cs.fmt_count(len(all_handlers))} | "
-        f"Made changes: {cs.fmt_count(total_updates)} | "
+        f"{'Would change' if preview else 'Made changes'}: {cs.fmt_count(total_updates)} | "
         f"No changes: {cs.fmt_count(total_stable)}"
     )
 
+    updated = "would update" if preview else "updated"
     for handler_name in sorted(all_handlers):
         changed = handler_changed_counts.get(handler_name, 0)
         unchanged = handler_unchanged_counts.get(handler_name, 0)
 
         if changed and unchanged:
-            detail = f"{handler_name}: {cs.fmt_count(changed)} updated, {cs.fmt_count(unchanged)} unchanged"
+            detail = f"{handler_name}: {cs.fmt_count(changed)} {updated}, {cs.fmt_count(unchanged)} unchanged"
         elif changed:
-            detail = f"{handler_name}: {cs.fmt_count(changed)} updated"
+            detail = f"{handler_name}: {cs.fmt_count(changed)} {updated}"
         else:
             detail = f"{handler_name}: {cs.fmt_count(unchanged)} unchanged"
 

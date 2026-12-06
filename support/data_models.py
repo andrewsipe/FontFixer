@@ -56,12 +56,18 @@ HANDLER_KERN = HandlerSpec(
     "kern",
     "Remove legacy kern table when GPOS kern/vkrn is present",
 )
+HANDLER_DATES = HandlerSpec(
+    "head (dates)",
+    "dates",
+    "Repair created/modified dates stored as Unix time or out of range",
+)
 
 ALL_HANDLERS = [
     HANDLER_OS2.full_name,
     HANDLER_STYLE.full_name,
     HANDLER_GLYPH.full_name,
     HANDLER_KERN.full_name,
+    HANDLER_DATES.full_name,
 ]
 
 
@@ -80,6 +86,8 @@ class FontFixResult:
     file: str
     success: bool = False
     was_modified: bool = False
+    # validate-only: the fixes ran on the font in memory and found changes, but nothing was saved
+    would_modify: bool = False
 
     # Handler tracking
     handlers_run: list[str] = field(default_factory=list)
