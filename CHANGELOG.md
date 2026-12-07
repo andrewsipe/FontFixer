@@ -5,6 +5,11 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- An italic whose upright isn't in the run (a Probe Bold Italic without its Probe Bold, say) no longer flips back and forth between runs. A gentle italic, a sloped roman of four or five degrees, can measure under the 3 degrees a font on its own needs to stay Italic. So the style step made it Upright (italic bits cleared, angle 0), then the family slant review set the italic bits again, on every run. A font on its own now stays Italic when its filename and names say Italic and it leans like the italics its family pairs with uprights in the same folder, not like those uprights. A lone script or pattern named Italic still stays Upright. Tested on 10,837 library fonts: no other decision changed. A second run changes nothing.
+
 ## [2.1.0] - 2026-12-06
 
 ### Added
