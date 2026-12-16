@@ -273,7 +273,7 @@ class FontStyleAnalyzer:
     def _confirmed_stem_angle(self) -> Optional[float]:
         """The stem-edge lean when the stem edges agree among themselves and the centre line of a stem agrees with them.
 
-        The area statistic below reads a whole letter, so an off-centre crossbar or an uneven letter moves it: Chutz's
+        The area statistic below reads a whole letter, so an off-centre crossbar or an uneven letter moves it: Gadget's
         stems lean 14 degrees and it read 2, F37 Apex read +15.6 on stems that lean -15.6. Where two measures that look at
         the stem differently land together, that is the angle. Where they do not, nothing is overruled."""
         try:
@@ -333,7 +333,7 @@ class FontStyleAnalyzer:
             return round(float(median(samples)), 2)
 
         # The per-glyph statistic stayed under its 2 degree floor, but the stem edges may still show a real, shallow lean
-        # (Giblin leans 2 to 3.7 degrees): keep that measured angle rather than zeroing it. Only a font the edges measure
+        # (Mockup leans 2 to 3.7 degrees): keep that measured angle rather than zeroing it. Only a font the edges measure
         # reliably at 1 degree or more gets here with a value; anything else falls through.
         edge_lean = self._outlines_shallow_lean()
         if edge_lean is not None:

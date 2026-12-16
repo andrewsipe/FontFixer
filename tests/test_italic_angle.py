@@ -184,7 +184,7 @@ def test_a_shallow_lean_under_the_statistic_floor_keeps_its_measured_angle():
 # ---- a second measure may overrule the area statistic, and only when it agrees with the stem edges ------------
 
 def test_a_confirmed_stem_angle_overrules_a_wrong_area_angle(monkeypatch):
-    # Chutz: stems lean 14 degrees, the area statistic of H and I read 2.
+    # Gadget: stems lean 14 degrees, the area statistic of H and I read 2.
     f = font(shear_degrees=14.0, glyphs=("H", "I", "N"), style="Italic")
     analyzer = FontStyleAnalyzer(f)
     monkeypatch.setattr(analyzer, "_calculate_italic_angle_unchecked", lambda min_slant=2.0: 2.13)
