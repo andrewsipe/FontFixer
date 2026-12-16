@@ -173,8 +173,9 @@ class ProcessingConfig:
         """Create config from parsed arguments."""
         input_root = (
             args.input_path if args.input_path.is_dir() else args.input_path.parent
-        )
-        quarantine_enabled = not args.no_quarantine
+        ).resolve()  # font paths come back absolute; a relative root would never match them
+        # Moving a font is a change: only a run that edits the originals in place quarantines
+        quarantine_enabled = not args.no_quarantine and not args.validate_only and not args.output_dir
         quarantine_dir = input_root / "_quarantine" if quarantine_enabled else None
         num_workers = mp.cpu_count() if args.jobs == 0 else args.jobs
 
@@ -276,8 +277,8 @@ def build_parser(version: str, handlers: dict[str, str]) -> argparse.ArgumentPar
         "--output-dir",
         type=Path,
         metavar="DIR",
-        help="write fixed fonts to DIR (created if missing) instead of "
-        "overwriting the originals",
+        help="write fixed fonts to DIR, in the same subfolders, instead of "
+        "overwriting the originals (created if missing; a rerun replaces its own copies)",
     )
     g_out.add_argument(
         "--validate-only",
@@ -295,7 +296,7 @@ def build_parser(version: str, handlers: dict[str, str]) -> argparse.ArgumentPar
         "--no-quarantine",
         action="store_true",
         help="leave corrupted fonts in place; by default they are moved to "
-        "<input>/_quarantine/",
+        "<input>/_quarantine/ (never with -o or --validate-only)",
     )
 
     sel = g_sel.add_mutually_exclusive_group()
@@ -540,6 +541,10 @@ def main():
     # Family slant review — interactive flag advice (no new CLI flag)
     maybe_run_family_slant_review(config, results)
 
+    # Exit last, so a failed font doesn't cancel the family review
+    if any(not r.get("success") for r in results):
+        sys.exit(EXIT_FAILURE)
+
 
 def maybe_run_family_slant_review(config: ProcessingConfig, results: list[Dict]) -> None:
     """Post-pass: diagnose family angles and prompt to fix unclear italic flags."""
@@ -548,7 +553,7 @@ def maybe_run_family_slant_review(config: ProcessingConfig, results: list[Dict])
     if not style_handler_enabled(config.enabled_handlers):
         return
 
-    paths = successful_font_paths(results)
+    paths = successful_font_paths(results, outputs_only=config.output_dir is not None)
     if len(paths) < 2:
         return
 
@@ -821,7 +826,7 @@ def _display_handler_statistics(
 
 
 def _display_failed_files(results: list[Dict], failed_count: int):
-    """Display list of failed files and exit with appropriate code."""
+    """Display the list of failed files (main sets the exit code)."""
     cs.emit("")
     cs.StatusIndicator("error").add_message("Failed files:").emit(console)
     for result in results:
@@ -831,7 +836,6 @@ def _display_failed_files(results: list[Dict], failed_count: int):
             ).with_explanation("; ".join(result["errors"])).emit(console)
 
     cs.emit("")
-    sys.exit(EXIT_SUCCESS if failed_count == 0 else EXIT_FAILURE)
 
 
 if __name__ == "__main__":

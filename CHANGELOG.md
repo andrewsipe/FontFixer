@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- A font that can't be read and is moved to `_quarantine` is now reported as failed, and the run exits 1. Before, it was counted as unchanged with "no problems", so the font left your folder without a word.
+- `--validate-only` and `-o` no longer move fonts into `_quarantine`. The font is reported as failed and left where it is. Only a run that fixes fonts in place moves them.
+- After an `-o` run, the family slant review looks only at the copies in the output folder. Before, a font with nothing to fix had no copy, so applying the review's advice could save over its original.
+- The monospace flags (`post.isFixedPitch`, PANOSE proportion) are set when every glyph has one width, and never cleared. One glyph of another width, often `.notdef`, made a monospaced font measure as proportional, and its flags were removed.
+- WOFF2 fonts open on a normal install: the fonttools dependency now includes its WOFF support (brotli). Before, every WOFF2 font failed with "No module named brotli".
+- `-o` keeps the input's subfolders and replaces its own earlier copies. Before, every file went into one folder, and a second run added `Name~001.ttf` next to the first copy.
+- A failed font no longer cancels the family slant review. The run still exits 1, after the review.
 - An italic whose upright isn't in the run (a Probe Bold Italic without its Probe Bold, say) no longer flips back and forth between runs. A gentle italic, a sloped roman of four or five degrees, can measure under the 3 degrees a font on its own needs to stay Italic. So the style step made it Upright (italic bits cleared, angle 0), then the family slant review set the italic bits again, on every run. A font on its own now stays Italic when its filename and names say Italic and it leans like the italics its family pairs with uprights in the same folder, not like those uprights. A lone script or pattern named Italic still stays Upright. Tested on 10,837 library fonts: no other decision changed. A second run changes nothing.
 
 ## [2.1.0] - 2026-12-06

@@ -307,16 +307,12 @@ class FontFixer:
             elif any_changed:
                 # Determine output path
                 if output_dir:
-                    output_path = output_dir / font_path.name
-                    # Handle path collisions using tilde format
-                    if output_path.exists() and output_path != font_path:
-                        stem = output_path.stem
-                        suffix = output_path.suffix
-                        counter = 1
-                        while output_path.exists():
-                            output_path = output_dir / f"{stem}~{counter:03d}{suffix}"
-                            counter += 1
-                    # Create parent directories if needed
+                    # Same subfolders as the input, so names can't collide; a rerun overwrites its own earlier copy
+                    try:
+                        relative = font_path.relative_to(input_root) if input_root else Path(font_path.name)
+                    except ValueError:
+                        relative = Path(font_path.name)
+                    output_path = output_dir / relative
                     output_path.parent.mkdir(parents=True, exist_ok=True)
                 else:
                     output_path = font_path
@@ -347,7 +343,7 @@ class FontFixer:
                     result.success = True
                     result.was_modified = True
                     result.output_path = str(output_path)
-            else:
+            elif not has_fatal_corruption:  # a quarantined font stays failed
                 result.success = True
                 result.was_modified = False
 

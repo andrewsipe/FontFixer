@@ -825,13 +825,14 @@ def style_handler_enabled(enabled_handlers: Optional[List[str]]) -> bool:
     return HANDLER_STYLE.full_name in enabled_handlers
 
 
-def successful_font_paths(results: Sequence[dict]) -> List[Path]:
-    """Paths to write targets from a processing run (prefer output_path)."""
+def successful_font_paths(results: Sequence[dict], outputs_only: bool = False) -> List[Path]:
+    """Paths to write targets from a processing run (prefer output_path). With outputs_only (an -o run), only the
+    written copies: a font with nothing to fix has no copy, and its original must not be edited."""
     paths: List[Path] = []
     for result in results:
         if not result.get("success"):
             continue
-        out = result.get("output_path") or result.get("file")
+        out = result.get("output_path") if outputs_only else (result.get("output_path") or result.get("file"))
         if out:
             paths.append(Path(out))
     return paths

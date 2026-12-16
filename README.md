@@ -10,7 +10,7 @@ Fonts collected from different places often carry small technical mistakes: an i
 
 - **Upright or italic.** Decides whether each font is upright or italic, looking at the letters themselves as well as the names, then sets the italic flag, the italic angle and the text cursor's slant to match.
 - **Bold.** Sets the bold flag from the style name.
-- **Compatibility settings.** Brings older fonts up to date so apps read them consistently, and marks monospaced fonts as monospaced.
+- **Compatibility settings.** Brings older fonts up to date so apps read them consistently, and marks monospaced fonts as monospaced. It never removes the monospace marking a font already has.
 - **Small glyph fixes.** Makes sure the placeholder glyph is drawn and the non-breaking space is as wide as a normal space.
 - **Old kerning.** Removes an outdated kerning table when the font already has modern kerning.
 - **Created and modified dates.** Repairs dates saved the wrong way (as a Unix time, the warning fontTools shows as "'created' timestamp seems very low"), keeping the real date when there is one.
@@ -42,7 +42,7 @@ When you're happy, run it on the fonts themselves:
 fontfixer -r -j 0 fonts/               # include subfolders, use every CPU core
 ```
 
-Running it twice is safe: the second run should change nothing. Fonts it can't open are moved to a `_quarantine` folder unless you add `--no-quarantine`.
+Running it twice is safe: the second run should change nothing. When it fixes fonts in place, fonts it can't open are moved to a `_quarantine` folder unless you add `--no-quarantine`. With `--validate-only` or `-o`, they're reported and left where they are.
 
 ## Part of a set of font tools
 

@@ -367,16 +367,10 @@ class OS2TableHandler(TableHandler):
             True if flags correctly reflect the monospace state
 
         Note:
-            For proportional fonts, these flags should NOT be set. This method
-            returns False if any discrepancy is found.
+            Flags are only ever set, never cleared: one glyph of another width (often .notdef) makes a monospaced
+            font measure as proportional, and clearing would drop it from monospace font menus.
         """
         if not is_mono:
-            # For proportional fonts, check that flags are cleared
-            if "OS/2" in self.font and hasattr(self.font["OS/2"], "panose"):
-                if self.font["OS/2"].panose.bProportion == 9:
-                    return False
-            if "post" in self.font and self.font["post"].isFixedPitch != 0:
-                return False
             return True
         else:
             # For monospace fonts, check that flags are set
@@ -567,31 +561,6 @@ class OS2TableHandler(TableHandler):
                         )  # Capture BEFORE
                         if not old_cff_fixed:
                             top_dict.isFixedPitch = True
-                            changed = True
-                except Exception:
-                    old_cff_fixed = None
-                    pass
-        else:
-            # Clear monospace flags
-            if hasattr(os2, "panose") and os2.panose.bProportion == 9:
-                os2.panose.bProportion = 0
-                changed = True
-
-            if "post" in self.font and self.font["post"].isFixedPitch != 0:
-                self.font["post"].isFixedPitch = 0
-                changed = True
-
-            # Clear CFF (skip CFF2 for variable fonts)
-            if "CFF " in self.font and "CFF2" not in self.font:
-                try:
-                    cff = self.font["CFF "].cff
-                    if hasattr(cff, "topDictIndex") and len(cff.topDictIndex) > 0:
-                        top_dict = cff.topDictIndex[0]
-                        old_cff_fixed = getattr(
-                            top_dict, "isFixedPitch", False
-                        )  # Capture BEFORE
-                        if old_cff_fixed:
-                            top_dict.isFixedPitch = False
                             changed = True
                 except Exception:
                     old_cff_fixed = None

@@ -48,10 +48,10 @@
         <tr><th>Flag</th><th>Meaning</th></tr>
       </thead>
       <tbody>
-        <tr><td><code>-o, --output-dir DIR</code></td><td>Write fixed fonts to <code>DIR</code> instead of overwriting (created if missing; not created during <code>-n</code> / <code>--validate-only</code>)</td></tr>
+        <tr><td><code>-o, --output-dir DIR</code></td><td>Write fixed fonts to <code>DIR</code>, in the same subfolders, instead of overwriting (a rerun replaces its own copies; created if missing; not created during <code>-n</code> / <code>--validate-only</code>)</td></tr>
         <tr><td><code>--validate-only</code></td><td>Open each font and show what would be fixed; save nothing</td></tr>
         <tr><td><code>-n, --dry-run</code></td><td>List files and handlers that would run, then exit — fonts are <strong>not</strong> opened</td></tr>
-        <tr><td><code>--no-quarantine</code></td><td>Leave corrupted fonts in place (default: move to <code>&lt;input&gt;/_quarantine/</code>)</td></tr>
+        <tr><td><code>--no-quarantine</code></td><td>Leave corrupted fonts in place (default: move to <code>&lt;input&gt;/_quarantine/</code>; never with <code>-o</code> or <code>--validate-only</code>)</td></tr>
       </tbody>
     </table>
 

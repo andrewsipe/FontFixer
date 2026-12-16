@@ -63,7 +63,7 @@
     </div>
 
     <h2>Quarantine</h2>
-    <p>When a file looks corrupted or fails to open, FontFixer moves it to <code>&lt;input&gt;/_quarantine/</code> by default so a bad file doesn’t sit mixed with clean ones.</p>
+    <p>When a file looks corrupted or fails to open, FontFixer moves it to <code>&lt;input&gt;/_quarantine/</code> by default so a bad file doesn’t sit mixed with clean ones. This happens only when fixing in place: with <code>-o</code> or <code>--validate-only</code> the file is reported as failed and left where it is.</p>
     <ul>
       <li>Default — quarantine enabled</li>
       <li><code>--no-quarantine</code> — leave the bad file where it is</li>
