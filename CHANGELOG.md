@@ -5,7 +5,7 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.2.0] - 2026-12-16
 
 ### Fixed
 - A font that can't be read and is moved to `_quarantine` is now reported as failed, and the run exits 1. Before, it was counted as unchanged with "no problems", so the font left your folder without a word.
