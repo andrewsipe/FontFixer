@@ -1,4 +1,4 @@
-"""A run compares each font with the upright of its family. Regular is the answer unless that comparison shows an italic."""
+"""A run compares each font with the upright of its family. With no upright in the run, the name and the lean must agree."""
 
 import sys
 
@@ -44,10 +44,17 @@ def test_a_leaning_cut_is_italic_whatever_its_name(tmp_path, monkeypatch, capsys
     assert "to check" not in text
 
 
-def test_without_an_upright_an_italic_or_a_script_is_regular(tmp_path, monkeypatch, capsys):
-    got, text = run(tmp_path, monkeypatch, capsys, {"Probe-Italic": (12, -12, True), "Doodad-Script": (20, -20, False)})
-    assert got == {"Probe-Italic": (False, -12, "Regular"), "Doodad-Script": (False, -20, "Regular")}
-    assert "Probe-Italic.ttf: named Italic, but this run has no upright of its family to compare it with. It's set to Regular" in text
+def test_without_an_upright_only_a_leaning_font_named_italic_is_italic(tmp_path, monkeypatch, capsys):
+    got, text = run(tmp_path, monkeypatch, capsys, {"Probe-Italic": (12, 0, False), "Doodad-Script": (20, -20, False), "Gadget-Italic": (0, -12, True)})
+    assert got == {"Probe-Italic": (True, -12, "Italic"), "Doodad-Script": (False, 0, "Regular"), "Gadget-Italic": (False, 0, "Regular")}
+    assert "Gadget-Italic.ttf: named Italic, but this run has no upright of its family to compare it with, and its letters hardly lean" in text
+    assert "Probe-Italic.ttf: " not in text
+
+
+def test_weight_numbers_out_of_order_are_listed_and_not_changed(tmp_path, monkeypatch, capsys):
+    _, text = run(tmp_path, monkeypatch, capsys, {"Probe-Regular": (0, 0, False), "Probe-Bold": (0, 0, False)})
+    number = TTFont(tmp_path / "Probe-Bold.ttf")["OS/2"].usWeightClass
+    assert f"Probe-Bold.ttf has weight number {number}, and the lighter Probe-Regular.ttf has {number}" in text
 
 
 def test_the_most_upright_of_a_leaning_family_gets_angle_0(tmp_path, monkeypatch, capsys):
@@ -62,12 +69,12 @@ def test_swapped_files_are_listed_and_keep_their_slope(tmp_path, monkeypatch, ca
     assert "Probe-Thin.ttf: named the wrong way round? Probe-ThinItalic.ttf is its pair" in text
 
 
-def test_a_lone_variable_italic_is_regular_from_the_first_run(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("stat, italic", [(0, False), (1, True), (None, True)])
+def test_a_lone_variable_italic_follows_its_tables_from_the_first_run(tmp_path, stat, italic):
     from tests.test_variable_flags import FS_ITALIC, _fix, _variable
 
-    path = _variable(tmp_path / "Probe-VariableItalic.ttf", italic_bits=False, stat_ital=0, style="Italic")
-    assert not _fix(path)[0] & FS_ITALIC
-    assert not _fix(path)[0] & FS_ITALIC
+    path = _variable(tmp_path / "Probe-VariableItalic.ttf", italic_bits=False, stat_ital=stat, style="Italic")
+    assert [bool(_fix(path)[0] & FS_ITALIC) for _ in range(2)] == [italic, italic]
 
 
 def test_a_second_run_changes_nothing(tmp_path, monkeypatch, capsys):

@@ -58,14 +58,16 @@ def test_an_italic_variable_font_whose_names_do_not_say_italic_keeps_its_italic_
     assert fs & FS_ITALIC and mac & 2
 
 
-def test_a_variable_italic_with_no_upright_to_compare_is_regular(tmp_path):
+def test_a_variable_italic_with_no_upright_to_compare_keeps_what_its_tables_say(tmp_path):
     fs, mac = _fix(_variable(tmp_path / "Probe-VariableItalic.ttf", italic_bits=True, stat_ital=1))
-    assert not fs & FS_ITALIC and not mac & 2
+    assert fs & FS_ITALIC and mac & 2
 
 
-def test_a_variable_font_named_italic_is_italic_even_when_its_tables_say_upright(tmp_path):
+def test_the_filename_makes_a_variable_font_italic_only_when_its_tables_do_not_say_upright(tmp_path):
     _variable(tmp_path / "Probe-VariableUpright.ttf", italic_bits=False)
     fs, mac = _fix(_variable(tmp_path / "Probe-VariableItalic.ttf", italic_bits=False, stat_ital=0))
+    assert not fs & FS_ITALIC and not mac & 2
+    fs, mac = _fix(_variable(tmp_path / "Probe-VariableItalic.ttf", italic_bits=False))
     assert fs & FS_ITALIC and mac & 2
 
 

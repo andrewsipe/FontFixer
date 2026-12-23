@@ -43,7 +43,7 @@ fontfixer --validate-only -v fonts/   # see what it would fix</code></pre>
 
     <p>
       It compares each font with the upright of its family to decide what is Italic, so run whole families together. An italic without its
-      upright becomes Regular. At the end of a run, FontFixer lists the fonts worth a look. Running it twice is safe: the second run changes nothing.
+      upright is judged by its name and its lean alone. At the end of a run, FontFixer lists the fonts worth a look. Running it twice is safe: the second run changes nothing.
     </p>
     <p>
       <strong>Line spacing can look different after a run.</strong> It turns on <code>USE_TYPO_METRICS</code>, which tells apps which of the font's line spacing numbers to use, so spacing can look different until <a href="https://github.com/andrewsipe/Ebrium">Ebrium</a> sets those numbers.

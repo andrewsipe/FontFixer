@@ -5,6 +5,20 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- A font named Italic with no upright in the run is Italic when its letters lean 3 degrees or more. Before, it became Regular. One that doesn't lean is still Regular, and listed.
+- Every Regular gets an italic angle of exactly 0, even a script that leans. macOS reads any other angle as Italic. Before, a leaning Regular kept its angle.
+- Bold comes only from the word Bold in the style. An old nameID 2 no longer makes a Semibold or a Black Bold.
+- A variable italic without an upright follows its own tables, as it does in fontnameid.
+
+### Added
+- The end of a run lists families whose weight numbers are out of order, such as a Bold with the same number as its Regular. They aren't changed.
+
+### Fixed
+- Bold is found in filenames such as `CondensedBold`, where the word is joined to another.
+
 ## [3.1.0] - 2026-12-22
 
 FontCore 0.26.0 vendored (see `FontCore/VENDOR.md`).

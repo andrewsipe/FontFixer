@@ -39,10 +39,11 @@
         <span class="term">style</span>
         Set the italic and bold flags and the italic angle, and keep them in step across <code>post</code>, <code>hhea</code>, OS/2, <code>head</code> and CFF.
         <ul>
-          <li><strong>Upright or italic</strong>: a font is Regular unless a comparison with its family shows an Italic. See <a href="#italic">how it decides</a>.</li>
-          <li><strong>Angle</strong>: an Italic gets the lean of its letters, negative for a right lean, positive for a left lean, or 0 when they stand upright. An angle already in the font stays when the stems agree with it within 1.5°. The upright of an Italic gets 0, even when it leans a little. A script or any other Regular on its own keeps the right-leaning angle it has when its letters roughly show it, and otherwise gets 0. A variable font that is Regular, or has a free slant or italic axis, gets 0. The caret slope and CFF <code>ItalicAngle</code> follow the angle.</li>
+          <li><strong>Upright or italic</strong>: comparing a font with its family decides. With no upright in the run, its name and its lean must agree. See <a href="#italic">how it decides</a>.</li>
+          <li><strong>Angle</strong>: an Italic gets the lean of its letters, negative for a right lean, positive for a left lean, or 0 when they stand upright. An angle already in the font stays when the stems agree with it within 1.5°. Every Regular gets exactly 0, even a script that leans, because macOS reads any other angle as Italic. A variable font with a free slant or italic axis gets 0 too. The caret slope and CFF <code>ItalicAngle</code> follow the angle.</li>
           <li><strong>Fonts to check</strong>: the end of the run lists the fonts where the comparison left a doubt. See <a href="#italic">the table</a>.</li>
-          <li><strong>Bold bit</strong>: the word Bold in the style name, or nameID 2 Bold. Semibold and Extrabold don't count, and <code>usWeightClass</code> isn't used.</li>
+          <li><strong>Bold bit</strong>: the word Bold in the filename's style, or in the font's own style name when the filename names no weight. Semibold and Extrabold don't count, and <code>usWeightClass</code> isn't used.</li>
+          <li><strong>Weight numbers</strong>: the end of the run lists each family where a heavier weight has the same <code>usWeightClass</code> as a lighter one, or a lower one. They aren't changed.</li>
           <li><strong>macStyle</strong> — clears only bold/italic bits (does not zero the whole field).</li>
         </ul>
         Meant to run after <code>os2</code>.
@@ -86,16 +87,17 @@
         <tr><td>It is named Italic and hardly leans, and only other weights of its family are upright</td><td>Regular</td><td>Yes</td></tr>
         <tr><td>It seems to lean away from its upright, but its stems don't agree (swashes, ornaments)</td><td>Regular</td><td>Yes</td></tr>
         <tr><td>It is named Italic and stands upright, and its partner leans</td><td>Both keep their slope settings</td><td>Yes, the names may be swapped</td></tr>
-        <tr><td>It is named Italic, and the run has no other font of its family, or only more italics</td><td>Regular</td><td>Yes</td></tr>
+        <tr><td>It is named Italic and leans 3° or more, and the run has no upright of its family</td><td>Italic</td><td>No</td></tr>
+        <tr><td>It is named Italic but doesn't lean, and the run has no upright of its family</td><td>Regular</td><td>Yes</td></tr>
         <tr><td>A script, or a family where every font leans the same</td><td>Regular</td><td>Only when it was marked Italic</td></tr>
       </tbody>
     </table>
     <p>
       In a family with several leans and no true upright, the most upright font is the Regular, with angle 0. Variable fonts are paired by name
-      and axes first, and STAT decides before the lean does. A variable italic without such a pair follows the same family rules as a static one.
+      and axes first, and STAT decides before the lean does. A variable italic without such a pair is compared with its family like a static one. If that doesn't settle it, the font's own tables decide.
     </p>
     <div class="callout warn">
-      <strong>Run whole families together.</strong> FontFixer only compares the fonts in the run. If you run an italic on its own, it becomes Regular.
+      <strong>Run whole families together.</strong> FontFixer only compares the fonts in the run. If you run an italic on its own, only its name and its lean can decide, which is less certain.
     </div>
 
     <h2>Selecting handlers</h2>

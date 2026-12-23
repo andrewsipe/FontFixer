@@ -282,13 +282,18 @@ def test_a_leaning_regular_is_noted_only_when_it_was_marked_italic():
     assert any("now Regular" in n and "15" in n for n in FontStyleAnalyzer(f).slant_notes())
 
 
-def test_a_leaning_regular_keeps_a_stored_angle_its_letters_show():
+def test_a_leaning_regular_gets_angle_zero():  # macOS reads any other angle as Italic
     f = font(shear_degrees=15.0, glyphs=("H", "I", "N"), style="Regular")
     f["post"].italicAngle = -14.5
     a = FontStyleAnalyzer(f)
-    assert a.italic_angle == -14.5 and not a.is_italic
-    f["post"].italicAngle = -3.0  # the letters say otherwise
-    assert FontStyleAnalyzer(f).italic_angle == 0.0
+    assert a.italic_angle == 0.0 and not a.is_italic
+
+
+@pytest.mark.parametrize("stored, wanted, same", [(-0.05, 0.0, False), (0.0, 0.0, True), (-12.05, -12.0, True), (-12.5, -12.0, False)])
+def test_only_zero_must_be_exact(stored, wanted, same):
+    from support.handlers.style_handler import StyleConsistencyHandler
+
+    assert StyleConsistencyHandler._same_angle(stored, wanted) is same
 
 
 def test_a_clean_italic_and_a_clean_upright_have_nothing_to_note():

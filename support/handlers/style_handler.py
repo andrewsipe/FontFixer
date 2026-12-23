@@ -51,7 +51,7 @@ class StyleConsistencyHandler(TableHandler):
             "post",
             "italicAngle",
             lambda v: (
-                abs(v - self.style_analyzer.italic_angle) < 0.1,
+                self._same_angle(v, self.style_analyzer.italic_angle),
                 f"Current: {v}°, Expected: {self.style_analyzer.italic_angle}°",
             ),
         )
@@ -82,6 +82,11 @@ class StyleConsistencyHandler(TableHandler):
 
         return self.validations
 
+    @staticmethod
+    def _same_angle(stored: float, wanted: float) -> bool:
+        """0 must be exact: macOS reads even 0.1 degrees as Italic."""
+        return stored == 0 if wanted == 0 else abs(stored - wanted) < 0.1
+
     def _cff_top_dict(self):
         """Return CFF TopDict if this is a non-CFF2 PostScript font."""
         if "CFF " not in self.font or "CFF2" in self.font:
@@ -102,7 +107,7 @@ class StyleConsistencyHandler(TableHandler):
 
         current = getattr(top_dict, "ItalicAngle", 0) or 0
         expected = otRound(self.style_analyzer.italic_angle)
-        ok = otRound(current) == expected
+        ok = otRound(current) == expected and (expected != 0 or current == 0)
         return (
             ok,
             f"Current: {current}°, Expected: {expected}°",
@@ -203,7 +208,7 @@ class StyleConsistencyHandler(TableHandler):
         calculated = self.style_analyzer.italic_angle
         old_italic_angle = post.italicAngle
 
-        if abs(calculated - post.italicAngle) > 0.1:
+        if not self._same_angle(post.italicAngle, calculated):
             post.italicAngle = calculated
             self._track_change(
                 "italic_angle", f"{old_italic_angle} deg", f"{calculated} deg", True
@@ -222,7 +227,7 @@ class StyleConsistencyHandler(TableHandler):
         calculated = otRound(self.style_analyzer.italic_angle)
         old_angle = getattr(top_dict, "ItalicAngle", 0) or 0
 
-        if otRound(old_angle) == calculated:
+        if otRound(old_angle) == calculated and (calculated != 0 or old_angle == 0):
             return False
 
         top_dict.ItalicAngle = calculated

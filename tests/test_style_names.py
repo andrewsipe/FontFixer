@@ -36,8 +36,8 @@ def test_a_slope_word_in_the_family_name_is_not_a_style(tmp_path):
     assert not a.is_italic and a.is_bold
 
 
-def test_a_semibold_linked_as_the_bold_of_its_family_stays_bold(tmp_path):
-    assert analyzer(tmp_path, "Probe-Semibold.ttf", id2="Bold", id17="Semibold").is_bold
+def test_a_semibold_an_old_name_calls_bold_is_not_bold(tmp_path):
+    assert not analyzer(tmp_path, "Probe-Semibold.ttf", id2="Bold", id17="Semibold").is_bold
 
 
 def test_bold_is_read_from_the_filename(tmp_path):
