@@ -5,7 +5,9 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.2.0] - 2026-12-23
+
+FontCore 0.27.0 vendored (see `FontCore/VENDOR.md`).
 
 ### Changed
 - A font named Italic with no upright in the run is Italic when its letters lean 3 degrees or more. Before, it became Regular. One that doesn't lean is still Regular, and listed.
