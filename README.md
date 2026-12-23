@@ -1,6 +1,6 @@
 # FontFixer
 
-**Version 3.0.0** · [Docs](https://andrewsipe.github.io/FontFixer/)
+**Version 3.1.0** · [Docs](https://andrewsipe.github.io/FontFixer/)
 
 Fonts collected from different places often carry small technical mistakes: an italic that isn't marked as italic, an upright font that claims to slant, a missing placeholder glyph, leftover tables from older tools. Apps notice these, and they show up as fonts that won't link into a family, a cursor that leans the wrong way, or odd spacing.
 
