@@ -39,9 +39,9 @@
         <span class="term">style</span>
         Set the italic and bold flags and the italic angle, and keep them in step across <code>post</code>, <code>hhea</code>, OS/2, <code>head</code> and CFF.
         <ul>
-          <li><strong>Upright or italic</strong>: the style name decides, never the lean. A slope word (Italic, Oblique, Slanted, Backslant, Inclined, Reclined, Rotalic, Cursive, Corsiva, Kursiv, or a short form such as Ita or Obl) makes a font Italic, even when its letters stand upright. Without one it's Regular, even when its letters lean, as most scripts do. The style name is the filename after its last hyphen, and nameID 17. Without a nameID 17, it's nameID 2 and the full name. A variable font's slope also comes from its own tables (<code>fvar</code>, STAT, the flags and its instances). Oblique names get the oblique bit too.</li>
-          <li><strong>Angle</strong>: an Italic gets the lean of its stems, negative for a right lean, or 0 when its letters are upright. An angle already in the font stays when the stems agree with it within 1.5°, so a second run changes nothing. An Italic whose letters lean left keeps a positive angle. A Regular gets 0, but a leaning script keeps the angle it has when its letters roughly show it. A variable font that is Regular, or has a free slant or italic axis, gets 0. The caret slope and CFF <code>ItalicAngle</code> follow the angle.</li>
-          <li><strong>Fonts to check</strong>: the end of the run lists each Italic with upright letters, with letters that lean left, or with no lean to measure. It also lists each leaning font that was marked Italic and is now Regular. These follow the rules above like any other font, so check that their style name is right.</li>
+          <li><strong>Upright or italic</strong>: a font is Regular unless a comparison with its family shows an Italic. See <a href="#italic">how it decides</a>.</li>
+          <li><strong>Angle</strong>: an Italic gets the lean of its letters, negative for a right lean, positive for a left lean, or 0 when they stand upright. An angle already in the font stays when the stems agree with it within 1.5°. The upright of an Italic gets 0, even when it leans a little. A script or any other Regular on its own keeps the right-leaning angle it has when its letters roughly show it, and otherwise gets 0. A variable font that is Regular, or has a free slant or italic axis, gets 0. The caret slope and CFF <code>ItalicAngle</code> follow the angle.</li>
+          <li><strong>Fonts to check</strong>: the end of the run lists the fonts where the comparison left a doubt. See <a href="#italic">the table</a>.</li>
           <li><strong>Bold bit</strong>: the word Bold in the style name, or nameID 2 Bold. Semibold and Extrabold don't count, and <code>usWeightClass</code> isn't used.</li>
           <li><strong>macStyle</strong> — clears only bold/italic bits (does not zero the whole field).</li>
         </ul>
@@ -67,6 +67,34 @@
       </li>
     </ol>
 
+    <h2 id="italic">How it decides Upright or Italic</h2>
+    <p>
+      An Italic is an alternative to an upright, so FontFixer looks for that upright first. It is a font of the same family whose name is the
+      same without a slope word, or without one or two other words at the same weight and width. That way <code>Probe-BoldTurbo</code> finds
+      <code>Probe-Bold</code>, with no list of names to keep. FontFixer looks in the same folder first, then in the rest of the run.
+    </p>
+    <table>
+      <thead>
+        <tr><th>What it finds</th><th>Result</th><th>Listed</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>It leans 3° or more, and at least 2.5° away from its upright, on clean stems</td><td>Italic, whatever its name</td><td>No</td></tr>
+        <tr><td>It is named Italic, Oblique, Cursive or similar, and has an upright</td><td>Italic, even with upright letters</td><td>Only with upright letters, a left lean its name doesn't mention, or no lean to measure</td></tr>
+        <tr><td>It is named Italic and leans, and only other weights of its family are upright</td><td>Italic</td><td>No</td></tr>
+        <tr><td>It seems to lean away from its upright, but its stems don't agree (swashes, ornaments)</td><td>Regular</td><td>Yes</td></tr>
+        <tr><td>It is named Italic and stands upright, and its partner leans</td><td>Both keep their slope settings</td><td>Yes, the names may be swapped</td></tr>
+        <tr><td>It is named Italic, and there is no upright in the run</td><td>Regular</td><td>Yes</td></tr>
+        <tr><td>A script, or a family where every font leans the same</td><td>Regular</td><td>Only when it was marked Italic</td></tr>
+      </tbody>
+    </table>
+    <p>
+      In a family with several leans and no true upright, the most upright font is the Regular, with angle 0. Variable fonts are paired by name
+      and axes instead, and STAT decides before the lean does. A variable font with no upright in the run is Regular too.
+    </p>
+    <div class="callout warn">
+      <strong>Run whole families together.</strong> FontFixer only compares the fonts in the run. If you run an italic on its own, it becomes Regular.
+    </div>
+
     <h2>Selecting handlers</h2>
     <p><code>--handlers</code> and <code>--skip-handlers</code> are mutually exclusive. Names are comma-separated. Selection is filtered back into canonical order (os2 → style → glyph → kern → dates).</p>
     <pre><code>fontfixer --handlers os2,style fonts/
@@ -80,7 +108,7 @@ fontfixer --skip-handlers kern fonts/</code></pre>
     </ul>
 
     <div class="callout">
-      <strong>Single pass.</strong> Each font is opened once, all selected handlers run, then the font is written once (unless validate-only / dry-run).
+      <strong>Single pass.</strong> After the comparison, each font is opened once, all selected handlers run, then the font is written once (unless validate-only / dry-run).
     </div>
   </main>
 

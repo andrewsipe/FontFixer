@@ -1,4 +1,4 @@
-"""The style name decides Italic and Bold, never the lean of the letters."""
+"""When there was no comparison (one font read by itself), the style name stands in for it. Bold always comes from the name."""
 
 import pytest
 from fontTools.ttLib import TTFont

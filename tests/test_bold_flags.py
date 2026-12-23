@@ -23,7 +23,7 @@ def _flags_after_fix(path: Path, *, weight: int, fs_bold_set: bool) -> tuple[int
         f["head"].macStyle |= 1
     f.save(path)
     subprocess.run(
-        [sys.executable, "-c", "import sys; sys.path.insert(0, %r); from FontFixer.main import main; sys.argv=['fontfixer','--handlers','style',%r]; main()" % (str(ROOT.parent), str(path))],
+        [sys.executable, "-c", "import sys; sys.path.insert(0, %r); from FontFixer.main import main; sys.argv=['fontfixer','--handlers','style',%r]; main()" % (str(ROOT.parent), str(path.parent))],
         capture_output=True, text=True, timeout=120,
     )
     g = TTFont(path, recalcTimestamp=False)
@@ -43,6 +43,7 @@ def test_the_word_bold_sets_bold_whatever_the_weight(tmp_path, weight):
 
 
 def test_bold_italic(tmp_path):
+    _font(tmp_path / "b.ttf", "Bold")
     fs, mac = _flags_after_fix(_font(tmp_path / "a.ttf", "Bold Italic"), weight=700, fs_bold_set=False)
     assert fs & FS_BOLD and fs & FS_ITALIC and mac == 3
 

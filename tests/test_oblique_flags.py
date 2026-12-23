@@ -1,4 +1,4 @@
-"""Style flags follow the label: Oblique is slanted, so it gets ITALIC as well as OBLIQUE.
+"""An italic beside its upright: Oblique is slanted, so it gets ITALIC as well as OBLIQUE.
 
 fontnameid gives an Oblique-named face ID2 Italic and sets fsSelection ITALIC and macStyle italic. FontFixer
 must write the same flags, or the two tools undo each other. A face named Regular keeps Regular flags
@@ -39,9 +39,12 @@ def _font(path: Path, style: str, *, version=4, angle=0.0) -> Path:
     return path
 
 
-def _fix(path: Path) -> tuple[int, int]:
+def _fix(path: Path, upright: str = "") -> tuple[int, int]:
+    """Fix the whole folder, so the font is compared with the upright beside it when there is one."""
+    if upright:
+        _font(path.with_name("b.ttf"), upright)
     result = subprocess.run(
-        [sys.executable, "-c", "import sys; sys.path.insert(0, %r); from FontFixer.main import main; sys.argv=['fontfixer','--handlers','style',%r]; main()" % (str(ROOT.parent), str(path))],
+        [sys.executable, "-c", "import sys; sys.path.insert(0, %r); from FontFixer.main import main; sys.argv=['fontfixer','--handlers','style',%r]; main()" % (str(ROOT.parent), str(path.parent))],
         capture_output=True, text=True, timeout=120,
     )
     assert result.returncode in (0, 1), result.stdout[-500:] + result.stderr[-500:]
@@ -51,19 +54,19 @@ def _fix(path: Path) -> tuple[int, int]:
 
 @pytest.mark.parametrize("version", [4, 3])
 def test_an_oblique_name_sets_italic_and_macstyle(tmp_path, version):
-    fs, mac = _fix(_font(tmp_path / "a.ttf", "Oblique", version=version))
+    fs, mac = _fix(_font(tmp_path / "a.ttf", "Oblique", version=version), upright="Regular")
     assert fs & FS_ITALIC and mac & 2
     assert not fs & FS_REGULAR
     assert bool(fs & FS_OBLIQUE) == (version >= 4)  # the bit exists only from OS/2 v4
 
 
 def test_bold_oblique_sets_bold_italic(tmp_path):
-    fs, mac = _fix(_font(tmp_path / "a.ttf", "Bold Oblique"))
+    fs, mac = _fix(_font(tmp_path / "a.ttf", "Bold Oblique"), upright="Bold")
     assert fs & FS_ITALIC and fs & FS_BOLD and fs & FS_OBLIQUE and mac == 3
 
 
 def test_an_italic_name_sets_italic_but_not_oblique(tmp_path):
-    fs, mac = _fix(_font(tmp_path / "a.ttf", "Italic"))
+    fs, mac = _fix(_font(tmp_path / "a.ttf", "Italic"), upright="Regular")
     assert fs & FS_ITALIC and not fs & FS_OBLIQUE and mac & 2
 
 

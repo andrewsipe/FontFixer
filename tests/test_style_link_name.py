@@ -12,6 +12,7 @@ def _name(path, name_id=2):
 
 
 def test_the_style_handler_writes_nameid_2_with_the_flags(tmp_path):
+    _variable(tmp_path / "Probe-VariableUpright.ttf", italic_bits=False, stat_ital=0)
     path = _variable(tmp_path / "Probe-VariableItalic.ttf", italic_bits=False, stat_ital=1)
     font = TTFont(path, recalcTimestamp=False)
     font["post"].italicAngle = -12.0

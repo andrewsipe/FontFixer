@@ -43,7 +43,7 @@ def _variable(path: Path, *, italic_bits: bool, stat_ital=None, style="Regular")
 
 def _fix(path: Path):
     result = subprocess.run(
-        [sys.executable, "-c", "import sys; sys.path.insert(0, %r); from FontFixer.main import main; sys.argv=['fontfixer','--handlers','style',%r]; main()" % (str(ROOT.parent), str(path))],
+        [sys.executable, "-c", "import sys; sys.path.insert(0, %r); from FontFixer.main import main; sys.argv=['fontfixer','--handlers','style',%r]; main()" % (str(ROOT.parent), str(path.parent))],
         capture_output=True, text=True, timeout=120,
     )
     assert result.returncode in (0, 1), result.stdout[-500:] + result.stderr[-500:]
@@ -53,11 +53,18 @@ def _fix(path: Path):
 
 def test_an_italic_variable_font_whose_names_do_not_say_italic_keeps_its_italic_flags(tmp_path):
     # STAT and the italic bits say italic; the names say Regular. The tables outvote the names.
+    _variable(tmp_path / "Probe-VariableUpright.ttf", italic_bits=False, stat_ital=0)
     fs, mac = _fix(_variable(tmp_path / "Probe-Variable.ttf", italic_bits=True, stat_ital=1))
     assert fs & FS_ITALIC and mac & 2
 
 
+def test_a_variable_italic_with_no_upright_to_compare_is_regular(tmp_path):
+    fs, mac = _fix(_variable(tmp_path / "Probe-VariableItalic.ttf", italic_bits=True, stat_ital=1))
+    assert not fs & FS_ITALIC and not mac & 2
+
+
 def test_a_variable_font_named_italic_is_italic_even_when_its_tables_say_upright(tmp_path):
+    _variable(tmp_path / "Probe-VariableUpright.ttf", italic_bits=False)
     fs, mac = _fix(_variable(tmp_path / "Probe-VariableItalic.ttf", italic_bits=False, stat_ital=0))
     assert fs & FS_ITALIC and mac & 2
 

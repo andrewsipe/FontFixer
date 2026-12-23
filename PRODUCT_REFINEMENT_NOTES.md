@@ -57,4 +57,4 @@ Optional: set the repo About “Website” field to that URL.
 - Handler **execution order** (OS/2 → style → glyph → kern) — documented as load-bearing.
 - Corruption quarantine behavior (`_quarantine/`, `--no-quarantine`).
 - Parity with archived monolith until intentional behavior changes are changelog’d.
-- **Style split:** angles come from the letters, italic and bold bits from the style name. No comparison between fonts (the family slant review and the pair comparison were removed in December 2026).
+- **Style split:** FontCore `core_slope_resolver` compares every font with the upright of its family. Regular unless that shows an Italic. Bold comes from the style name. A name-only rule (3.0.0) was tried and rejected: many slanted cuts have names no word list knows.

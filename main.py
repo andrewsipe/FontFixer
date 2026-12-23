@@ -63,11 +63,13 @@ console = cs.get_console()
 
 # Import FontFixer modules (relative for installed package)
 from FontFixer.support.font_fixer import FontFixer
+from FontFixer.support.style_analyzer import set_slope_decision
 from FontFixer.support.utilities import capture_fonttools_warnings, drop_repaired_date_warnings
 from FontCore.core_run_report import FileReport, Line, RunReporter
 from FontFixer.support.data_models import (
     HandlerSpec,
     ALL_HANDLERS,
+    HANDLER_STYLE,
     _get_handler_spec_by_full_name,
 )
 
@@ -386,9 +388,35 @@ def parse_and_validate_arguments() -> ProcessingConfig:
 # ============================================================================
 
 
-def process_font_wrapper(args: Tuple[Path, ProcessingConfig]) -> Dict:
+def resolve_slope_decisions(config: ProcessingConfig, font_paths: list[Path]) -> dict:
+    """Compare the fonts of the run with the uprights of their families, before any of them is changed. Returns
+    absolute path -> SlopeDecision."""
+    if config.enabled_handlers is not None and HANDLER_STYLE.full_name not in config.enabled_handlers:
+        return {}
+    try:
+        from FontCore.core_slope_resolver import gather_evidence, resolve_slopes
+
+        paths = [os.path.abspath(p) for p in font_paths]
+        if config.num_workers > 1 and len(paths) > 64:
+            with ProcessPoolExecutor(max_workers=config.num_workers) as executor:
+                evidence = list(executor.map(gather_evidence, paths, chunksize=32))
+        else:
+            evidence = [gather_evidence(p) for p in paths]
+        decisions = {d.path: d for d in resolve_slopes(evidence)}
+    except Exception as exc:  # the comparison must never stop a run
+        cs.StatusIndicator("warning").add_message(
+            f"Couldn't compare the fonts with their uprights, so their names decide: {type(exc).__name__}: {exc}"
+        ).emit(console)
+        return {}
+    paired = sum(d.role in ("pair", "group") and d.slope == "italic" for d in decisions.values())
+    cs.StatusIndicator("info").add_message(f"Matched {cs.fmt_count(paired)} italic(s) with an upright").emit(console)
+    return decisions
+
+
+def process_font_wrapper(args: Tuple) -> Dict:
     """Wrapper for multiprocessing (must accept a single pickleable argument)."""
-    font_path, config = args
+    font_path, config, decision = args
+    set_slope_decision(decision)
     fixer = FontFixer(
         verbose=config.verbose,
         enabled_handlers=config.enabled_handlers,
@@ -488,13 +516,14 @@ def main():
     display_preflight_info(config, font_paths)
 
     cs.emit("")
+    decisions = resolve_slope_decisions(config, font_paths)
     cs.StatusIndicator("info").add_message(
         f"Processing with {cs.fmt_count(config.num_workers)} worker(s)..."
     ).emit(console)
     cs.emit("")
 
     # Process fonts
-    results = process_all_fonts(config, font_paths)
+    results = process_all_fonts(config, font_paths, decisions)
 
     # Display summary
     display_summary(config, results)
@@ -580,17 +609,17 @@ def _file_report(result: Dict, verbose: bool = False) -> FileReport:
     return FileReport(name, outcome, changes=changes, lines=lines)
 
 
-def process_all_fonts(config: ProcessingConfig, font_paths: list[Path]) -> list[Dict]:
+def process_all_fonts(config: ProcessingConfig, font_paths: list[Path], decisions: dict) -> list[Dict]:
     """Process all fonts (sequential or parallel)."""
     _reporter.total = len(font_paths)
     _reporter.preview = config.validate_only
     if config.num_workers == 1:
-        return _process_sequential(config, font_paths)
+        return _process_sequential(config, font_paths, decisions)
     else:
-        return _process_parallel(config, font_paths)
+        return _process_parallel(config, font_paths, decisions)
 
 
-def _process_sequential(config: ProcessingConfig, font_paths: list[Path]) -> list[Dict]:
+def _process_sequential(config: ProcessingConfig, font_paths: list[Path], decisions: dict) -> list[Dict]:
     """Process fonts one at a time."""
     results = []
 
@@ -599,6 +628,7 @@ def _process_sequential(config: ProcessingConfig, font_paths: list[Path]) -> lis
 
         _display_handler_list(config)
 
+        set_slope_decision(decisions.get(os.path.abspath(font_path)))
         fixer = FontFixer(
             verbose=config.verbose,
             enabled_handlers=config.enabled_handlers,
@@ -623,9 +653,9 @@ def _process_sequential(config: ProcessingConfig, font_paths: list[Path]) -> lis
     return results
 
 
-def _process_parallel(config: ProcessingConfig, font_paths: list[Path]) -> list[Dict]:
+def _process_parallel(config: ProcessingConfig, font_paths: list[Path], decisions: dict) -> list[Dict]:
     """Process fonts in parallel."""
-    work_items = [(font_path, config) for font_path in font_paths]
+    work_items = [(p, config, decisions.get(os.path.abspath(p))) for p in font_paths]
 
     results = []
 
