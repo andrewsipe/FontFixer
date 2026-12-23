@@ -70,12 +70,6 @@ from FontFixer.support.data_models import (
     ALL_HANDLERS,
     _get_handler_spec_by_full_name,
 )
-from FontFixer.support.style_analyzer import set_slope_decisions
-from FontFixer.support.family_slant_review import (
-    run_family_slant_review,
-    style_handler_enabled,
-    successful_font_paths,
-)
 
 
 @lru_cache(maxsize=None)
@@ -166,7 +160,6 @@ class ProcessingConfig:
     quarantine_enabled: bool
     quarantine_dir: Optional[Path]
     input_root: Path
-    slope_decisions: dict = field(default_factory=dict)  # path -> "italic" | "upright", from the slope resolver
 
     @classmethod
     def from_args(cls, args: argparse.Namespace) -> "ProcessingConfig":
@@ -393,38 +386,9 @@ def parse_and_validate_arguments() -> ProcessingConfig:
 # ============================================================================
 
 
-def resolve_slope_decisions(config: ProcessingConfig, font_paths: list[Path]) -> dict:
-    """Decide Upright or Italic for every font together, so a font and its partner are compared. Returns path -> slope for
-    the decisions that are clear; a font the resolver flags, or that has a free slope axis, is left to its own tables."""
-    if not style_handler_enabled(config.enabled_handlers) or len(font_paths) == 0:
-        return {}
-    try:
-        from FontCore.core_slope_resolver import gather_evidence, resolve_slopes
-
-        paths = [str(p) for p in font_paths]
-        if config.num_workers > 1 and len(paths) > 64:
-            with ProcessPoolExecutor(max_workers=config.num_workers) as executor:
-                evidence = list(executor.map(gather_evidence, paths, chunksize=32))
-        else:
-            evidence = [gather_evidence(p) for p in paths]
-        decisions = resolve_slopes(evidence)
-    except Exception as exc:  # the resolver must never stop a run: fall back to the names and tables
-        cs.StatusIndicator("warning").add_message(f"Slope pairing skipped: {type(exc).__name__}: {exc}").emit(console)
-        return {}
-    clear = {os.path.abspath(d.path): d.slope for d in decisions if not d.review and d.slope in ("upright", "italic")}
-    flagged = sum(1 for d in decisions if d.review)
-    pairs = sum(1 for d in decisions if d.role == "pair" and not d.review) // 2
-    cs.StatusIndicator("info").add_message(
-        f"Slope: {cs.fmt_count(pairs)} Upright/Italic pair(s) matched; {cs.fmt_count(flagged)} font(s) left to their own tables "
-        "(run FontCore's tools/resolve_slopes.py to see why)"
-    ).emit(console)
-    return clear
-
-
 def process_font_wrapper(args: Tuple[Path, ProcessingConfig]) -> Dict:
     """Wrapper for multiprocessing (must accept a single pickleable argument)."""
     font_path, config = args
-    set_slope_decisions(config.slope_decisions)
     fixer = FontFixer(
         verbose=config.verbose,
         enabled_handlers=config.enabled_handlers,
@@ -523,9 +487,6 @@ def main():
     # Display preflight info
     display_preflight_info(config, font_paths)
 
-    # One Upright/Italic decision for the whole run, made before any font is changed (FontCore slope resolver)
-    config.slope_decisions = resolve_slope_decisions(config, font_paths)
-
     cs.emit("")
     cs.StatusIndicator("info").add_message(
         f"Processing with {cs.fmt_count(config.num_workers)} worker(s)..."
@@ -538,26 +499,8 @@ def main():
     # Display summary
     display_summary(config, results)
 
-    # Family slant review — interactive flag advice (no new CLI flag)
-    maybe_run_family_slant_review(config, results)
-
-    # Exit last, so a failed font doesn't cancel the family review
     if any(not r.get("success") for r in results):
         sys.exit(EXIT_FAILURE)
-
-
-def maybe_run_family_slant_review(config: ProcessingConfig, results: list[Dict]) -> None:
-    """Post-pass: diagnose family angles and prompt to fix unclear italic flags."""
-    if config.validate_only or config.dry_run:
-        return
-    if not style_handler_enabled(config.enabled_handlers):
-        return
-
-    paths = successful_font_paths(results, outputs_only=config.output_dir is not None)
-    if len(paths) < 2:
-        return
-
-    run_family_slant_review(paths, interactive=True)
 
 
 def _display_handler_list(config: ProcessingConfig):
@@ -656,7 +599,6 @@ def _process_sequential(config: ProcessingConfig, font_paths: list[Path]) -> lis
 
         _display_handler_list(config)
 
-        set_slope_decisions(config.slope_decisions)
         fixer = FontFixer(
             verbose=config.verbose,
             enabled_handlers=config.enabled_handlers,
@@ -759,13 +701,13 @@ def display_summary(config: ProcessingConfig, results: list[Dict]):
 
 
 def _display_slant_notes(results: list[Dict]) -> None:
-    """The fonts whose flag and outlines disagree, in one list at the end. Nothing was written for them."""
+    """The fonts whose slope setting and letters don't match, in one list at the end."""
     flagged = [(Path(str(r.get("file", ""))).name, r["slant_notes"]) for r in results if r.get("slant_notes")]
     if not flagged:
         return
     cs.emit("", console=console)
     cs.StatusIndicator("warning").add_message(
-        f"{cs.fmt_count(len(flagged))} font(s) have a flag and outlines that disagree about their lean (nothing was changed for them):"
+        f"{cs.fmt_count(len(flagged))} font(s) to check. Their upright or italic setting doesn't match how their letters lean:"
     ).emit(console)
     for name, notes in sorted(flagged):
         cs.emit(f"  {name}: {'; '.join(notes)}", console=console)

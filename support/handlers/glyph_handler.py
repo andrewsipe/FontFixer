@@ -6,7 +6,10 @@ and nbsp (U+00A0) presence and metrics.
 """
 
 from typing import Dict, Any, Tuple, Any as AnyType
-import copy
+
+from fontTools.pens.boundsPen import BoundsPen
+from fontTools.pens.t2CharStringPen import T2CharStringPen
+from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 try:
     from fontTools.ttLib import TTFont
@@ -80,7 +83,9 @@ class GlyphHandler(TableHandler):
                 top_dict = cff.topDictIndex[0]
                 char_strings = top_dict.CharStrings
                 if ".notdef" in char_strings:
-                    is_empty = self._is_cff_notdef_empty(char_strings[".notdef"])
+                    pen = BoundsPen(None)
+                    char_strings[".notdef"].draw(pen)
+                    is_empty = pen.bounds is None
             except Exception:
                 pass
 
@@ -175,204 +180,35 @@ class GlyphHandler(TableHandler):
         return changed
 
     def _fix_notdef(self) -> bool:
-        """Create .notdef glyph if empty."""
-        if "glyf" in self.font:
-            return self._fix_notdef_truetype()
-        elif "CFF " in self.font:
-            return self._fix_notdef_cff()
-        return False
-
-    def _fix_notdef_truetype(self) -> bool:
-        """Fix .notdef for TrueType fonts."""
-        glyf = self.font["glyf"]
-        if ".notdef" not in glyf:
-            return False
-
-        notdef = glyf[".notdef"]
-        if notdef.numberOfContours != 0:
-            return False  # Already has contours
-
-        # For variable fonts, try copying from space/nbsp first to avoid gvar issues
-        is_variable = "gvar" in self.font
-        if is_variable and self._copy_notdef_from_fallback(is_cff=False):
-            return True
-
-        # If we didn't copy, create new glyph (but skip for variable fonts)
-        if is_variable:
-            return False  # Skip fixing .notdef in variable fonts to avoid gvar table issues
-
-        return self._create_notdef_truetype()
-
-    def _fix_notdef_cff(self) -> bool:
-        """Fix .notdef for CFF fonts."""
-        try:
-            cff = self.font["CFF "].cff
-            top_dict = cff.topDictIndex[0]
-            char_strings = top_dict.CharStrings
-
-            if ".notdef" not in char_strings:
-                return False
-
-            cs = char_strings[".notdef"]
-            if not self._is_cff_notdef_empty(cs):
-                return False  # Already has content
-
-            # For variable fonts, try copying from space/nbsp first to avoid gvar issues
-            is_variable = "gvar" in self.font
-            if is_variable and self._copy_notdef_from_fallback(is_cff=True):
-                return True
-
-            # If we didn't copy, create new glyph (but skip for variable fonts)
-            if is_variable:
-                return False  # Skip fixing .notdef in variable fonts to avoid gvar table issues
-
-            return self._create_notdef_cff()
-        except Exception:
-            return False
-
-    def _copy_notdef_from_fallback(self, is_cff: bool) -> bool:
-        """Try copying .notdef from space (U+0020) or nbsp (U+00A0)."""
-        if "cmap" not in self.font:
-            return False
-
-        cmap = self.font.getBestCmap()
-        if not cmap:
-            return False
-
-        # Try space first, then nbsp
-        for codepoint in [0x0020, 0x00A0]:
-            if codepoint not in cmap:
-                continue
-
-            source_glyph = cmap[codepoint]
-
-            if is_cff:
-                if self._copy_notdef_cff(source_glyph):
-                    self._track_notdef_copy(source_glyph, is_cff=True)
-                    return True
-            else:
-                if self._copy_notdef_truetype(source_glyph):
-                    self._track_notdef_copy(source_glyph, is_cff=False)
-                    return True
-
-        return False
-
-    def _copy_notdef_truetype(self, source_glyph: str) -> bool:
-        """Copy TrueType glyph to .notdef."""
-        glyf = self.font["glyf"]
-        if source_glyph not in glyf:
-            return False
-
-        source = glyf[source_glyph]
-        if source.numberOfContours == 0:
-            return False  # Don't copy empty glyphs
-
-        glyf[".notdef"] = copy.deepcopy(source)
-
-        # Remove gvar variations for .notdef
-        self._remove_gvar_for_notdef()
-
-        # Copy metrics
-        if "hmtx" in self.font and source_glyph in self.font["hmtx"]:
-            source_width = self.font["hmtx"][source_glyph][0]
-            source_lsb = self.font["hmtx"][source_glyph][1]
-            self.font["hmtx"][".notdef"] = (source_width, source_lsb)
-
-        return True
-
-    def _copy_notdef_cff(self, source_glyph: str) -> bool:
-        """Copy CFF charstring to .notdef."""
-        try:
-            cff = self.font["CFF "].cff
-            char_strings = cff.topDictIndex[0].CharStrings
-
-            if source_glyph not in char_strings:
-                return False
-
-            source_cs = char_strings[source_glyph]
-
-            # Check source is not empty
-            program = source_cs.program
-            if len(program) <= 2 and program[-1] == "endchar":
-                return False
-
-            char_strings[".notdef"] = copy.deepcopy(source_cs)
-
-            # Remove gvar variations for .notdef
-            self._remove_gvar_for_notdef()
-
-            # Copy metrics
-            if "hmtx" in self.font and source_glyph in self.font["hmtx"]:
-                source_width = self.font["hmtx"][source_glyph][0]
-                source_lsb = self.font["hmtx"][source_glyph][1]
-                self.font["hmtx"][".notdef"] = (source_width, source_lsb)
-
-            return True
-        except Exception:
-            return False
-
-    def _create_notdef_truetype(self) -> bool:
-        """Create new .notdef glyph for TrueType fonts."""
-        from fontTools.pens.ttGlyphPen import TTGlyphPen
+        """Draw an empty .notdef as a box, at the width the font already gives it."""
+        if "gvar" in self.font:
+            return False  # its variation data belongs to the empty glyph
 
         upm = self.font["head"].unitsPerEm
-        width = int(upm * 0.5)
-        height = int(upm * 0.75)
-        thickness = max(int(upm * 0.05), 50)
-
-        pen = TTGlyphPen(self.font.getGlyphSet())
-        self._draw_notdef_outline(pen, width, height, thickness)
-
-        glyf = self.font["glyf"]
-        glyf[".notdef"] = pen.glyph()
-
-        # Update hmtx
-        if "hmtx" in self.font:
-            self.font["hmtx"][".notdef"] = (width, thickness)
-
-        self.track_changes().add(".notdef_empty", True, False).add(
-            ".notdef_width", 0, width
-        ).add_info(".notdef_contours", 2).commit()
-
-        return True
-
-    def _create_notdef_cff(self) -> bool:
-        """Create new .notdef glyph for CFF fonts."""
-        from fontTools.pens.t2CharStringPen import T2CharStringPen
-
-        upm = self.font["head"].unitsPerEm
-        width = int(upm * 0.5)
-        height = int(upm * 0.75)
-        thickness = max(int(upm * 0.05), 50)
-
-        # Get advance width from hmtx if available
-        if "hmtx" in self.font and ".notdef" in self.font["hmtx"]:
-            width = self.font["hmtx"][".notdef"][0]
-
-        cff = self.font["CFF "].cff
-        char_strings = cff.topDictIndex[0].CharStrings
+        metrics = self.font["hmtx"].metrics
+        old_width = metrics.get(".notdef", (0, 0))[0]
+        width = old_width or upm // 2
+        thickness = max(1, round(min(upm * 0.05, width / 8)))  # a narrow glyph gets thinner strokes
         glyph_set = self.font.getGlyphSet()
 
-        pen = T2CharStringPen(width=width, glyphSet=glyph_set)
-        self._draw_notdef_outline(pen, width, height, thickness)
+        if "glyf" in self.font:
+            pen = TTGlyphPen(glyph_set)
+            self._draw_notdef_outline(pen, width, int(upm * 0.75), thickness)
+            self.font["glyf"][".notdef"] = pen.glyph()
+        else:
+            char_strings = self.font["CFF "].cff.topDictIndex[0].CharStrings
+            old = char_strings[".notdef"]
+            private = old.private
+            # CFF stores a width as the difference from nominalWidthX, and none at all for the default width
+            stored = None if width == private.defaultWidthX else width - private.nominalWidthX
+            pen = T2CharStringPen(stored, glyph_set)
+            self._draw_notdef_outline(pen, width, int(upm * 0.75), thickness)
+            char_strings[".notdef"] = pen.getCharString(private=private, globalSubrs=old.globalSubrs)
 
-        new_charstring = pen.getCharString()
-
-        # Preserve private dictionary reference
-        original_charstring = char_strings[".notdef"]
-        if hasattr(original_charstring, "private"):
-            new_charstring.private = original_charstring.private
-
-        char_strings[".notdef"] = new_charstring
-
-        # Update hmtx
-        if "hmtx" in self.font:
-            self.font["hmtx"][".notdef"] = (width, thickness)
-
-        self.track_changes().add(".notdef_empty", True, False).add(
-            ".notdef_width", 0, width
+        metrics[".notdef"] = (width, thickness)
+        self.track_changes().add(".notdef_empty", True, False).add_if_changed(
+            ".notdef_width", old_width, width
         ).add_info(".notdef_contours", 2).commit()
-
         return True
 
     def _draw_notdef_outline(
@@ -392,48 +228,6 @@ class GlyphHandler(TableHandler):
         pen.lineTo((width - thickness * 2, height - thickness * 2))
         pen.lineTo((thickness * 2, height - thickness * 2))
         pen.closePath()
-
-    def _is_cff_notdef_empty(self, charstring: AnyType) -> bool:
-        """Check if CFF .notdef charstring is empty."""
-        try:
-            program = charstring.program
-            # Empty glyph: only endchar or width + endchar
-            return len(program) <= 2 and program[-1] == "endchar"
-        except Exception:
-            # Fallback to bytecode check
-            try:
-                return len(charstring.bytecode) < 10
-            except Exception:
-                return False
-
-    def _remove_gvar_for_notdef(self) -> None:
-        """Remove .notdef variations from gvar table."""
-        if "gvar" not in self.font:
-            return
-
-        try:
-            gvar = self.font["gvar"]
-            gid = self.font.getGlyphID(".notdef")
-            if gid in gvar.variations:
-                del gvar.variations[gid]
-        except (KeyError, AttributeError, IndexError):
-            pass
-
-    def _track_notdef_copy(self, source_glyph: str, is_cff: bool) -> None:
-        """Track .notdef changes when copied from another glyph."""
-        width = 0
-        contours = 0
-
-        if "hmtx" in self.font and source_glyph in self.font["hmtx"]:
-            width = self.font["hmtx"][source_glyph][0]
-
-        if not is_cff and "glyf" in self.font:
-            if source_glyph in self.font["glyf"]:
-                contours = self.font["glyf"][source_glyph].numberOfContours
-
-        self.track_changes().add(".notdef_empty", True, False).add_info(
-            ".notdef_contours", contours
-        ).add(".notdef_width", 0, width).commit()
 
     def _fix_nbsp_missing(self) -> bool:
         """Add nbsp if missing."""

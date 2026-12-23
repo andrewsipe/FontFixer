@@ -51,19 +51,13 @@ ITALIC_SIGN_SPREAD = 3.0
 # A stored right lean stays when tight stem edges are within this many degrees of it (see _stored_angle_the_stems_back).
 STORED_BACKED_WITHIN = 1.5
 
-# A font decided Upright whose stems lean at least this many degrees at the default is reported (not rewritten).
+# A font that loses its Italic setting is noted when its letters lean at least this many degrees.
 UPRIGHT_NOTE_LEAN = 5.0
 
-
-# Slope decisions for this run, by absolute path: "italic" or "upright". Set once per run (main) and once per worker, from
-# FontCore.core_slope_resolver. Only decisions the resolver is sure of are here; a font that is not listed follows the names
-# and tables as before.
-_SLOPE_DECISIONS: dict = {}
-
-
-def set_slope_decisions(decisions: Optional[dict]) -> None:
-    global _SLOPE_DECISIONS
-    _SLOPE_DECISIONS = dict(decisions or {})
+# A style name with one of these is an Italic. The short forms count only with their capital, so "Digital" is safe.
+_SLOPE_WORD = re.compile(r"(?i:italic|rotalic|tiltalic|retalic|oblique|slant|inclined|reclined|cursive|corsiva|kursiv)"
+                         r"|(?:Ital?|It|Obl)(?![a-z])")
+_OBLIQUE_WORD = re.compile(r"(?i:oblique)|Obl(?![a-z])")
 
 
 def _font_path(font) -> Optional[str]:
@@ -85,6 +79,8 @@ class FontStyleAnalyzer:
     def __init__(self, font: TTFont):
         self.font = font
         self._slope_free = False
+        # read now: the style handler rewrites the flags before slant_notes() is asked
+        self._was_italic = "OS/2" in font and bool(font["OS/2"].fsSelection & 0x201)
         self._italic_angle = None
         self._is_italic = None
         self._is_oblique = None
@@ -119,7 +115,7 @@ class FontStyleAnalyzer:
         return self._is_bold
 
     def _name_texts(self, name_ids) -> List[str]:
-        """Lowercased name strings for these IDs. Windows English records only when the font has them (as
+        """Name strings for these IDs. Windows English records only when the font has them (as
         fontnameid reads), so a leftover Mac record from an old tool cannot decide the style flags."""
         if "name" not in self.font:
             return []
@@ -132,20 +128,34 @@ class FontStyleAnalyzer:
             if windows_only and not (record.platformID == 3 and record.langID == 0x409):
                 continue
             try:
-                out.append(record.toUnicode().lower())
+                out.append(record.toUnicode())
             except Exception:
                 continue
         return out
 
     def _style_name_strings(self) -> List[str]:
         """Lowercased name-table strings used for style words."""
-        return self._name_texts(_NAME_IDS_STYLE)
+        return [t.lower() for t in self._name_texts(_NAME_IDS_STYLE)]
 
-    def _name_implies_oblique(self) -> bool:
-        return any(re.search(r"\boblique\b", s) for s in self._style_name_strings())
+    def _filename_style(self) -> str:
+        """The filename after the last hyphen, "" when there is none."""
+        stem = Path(_font_path(self.font) or "").stem
+        return stem.rpartition("-")[2] if "-" in stem else ""
 
-    def _name_implies_italic(self) -> bool:
-        return any(re.search(r"\bitalic\b", s) for s in self._style_name_strings())
+    def _style_names(self) -> List[str]:
+        """Where a static font says its style: the filename after the last hyphen, and the style name records. ID17 is the
+        style name when there is one. ID2 is then only Regular, Italic, Bold or Bold Italic, and an old run may have
+        written it from a wrong flag. The full name (ID4) counts without its family name."""
+        out = [self._filename_style()]
+        typographic = self._name_texts((17,))
+        if typographic:
+            return out + typographic
+        out += self._name_texts((2,))
+        for full in self._name_texts((4,)):
+            for family in self._name_texts((16,)) or self._name_texts((1,)):
+                full = full.replace(family, "")
+            out.append(full)
+        return out
 
     def _iter_slant_glyph_names(self) -> Iterable[str]:
         """Yield unique glyph names for slant sampling (cmap first, then names)."""
@@ -181,15 +191,15 @@ class FontStyleAnalyzer:
     def _calculate_italic_angle(self, min_slant: float = 2.0) -> float:
         """The angle follows the slope flag, the convention validators check (Font Bakery's italic_angle).
 
-        Decided Upright: 0. Decided Italic: the lean the outlines show, negative for a right lean. A font whose slope is a
-        free axis (slnt or ital) is 0: the instance a person picks sets the slant, not the default position, and an
-        angle there makes apps (VarFontStudio among them) read the whole file as italic. Nothing here is a list a
-        person keeps: what cannot be settled is reported by slant_notes() instead."""
-        if not self.is_italic:
-            return 0.0
-        kept = self._stored_angle_the_stems_back()
+        Decided Upright: 0, but a static font keeps a stored right lean that its letters show (a leaning script).
+        Decided Italic: the lean the outlines show, negative for a right lean. A font whose slope is a free axis
+        (slnt or ital) is 0: the instance a person picks sets the slant, not the default position."""
+        # An angle on an upright variable font makes VarFontStudio read the whole file as italic.
+        kept = None if "fvar" in self.font and not self.is_italic else self._stored_angle_the_stems_back()
         if kept is not None:
             return kept
+        if not self.is_italic:
+            return 0.0
         angle = self._calculate_italic_angle_unchecked(min_slant)
         confirmed = self._confirmed_stem_angle()
         if confirmed is not None and abs(confirmed - angle) >= CONFIRMED_MOVE:
@@ -205,18 +215,22 @@ class FontStyleAnalyzer:
         replace it with the area statistic, which reads these letters differently. A designer's round angle (-17.0) that
         the stems back stays too. The stored value only wins when the outlines agree with it; it is never evidence by
         itself, so a wrong stored angle (+2.13 on stems that lean -14) is still replaced."""
-        if not self.is_italic or self._is_backslant_named():
+        if self._is_backslant_named():
             return None
         try:
-            from FontCore.core_slant_measure import UPRIGHT_LIMIT, measure_slant
+            from FontCore.core_slant_measure import UPRIGHT_LIMIT, measure_slant, shape_slant
 
             stored = float(self.font["post"].italicAngle or 0.0) if "post" in self.font else 0.0
             m = measure_slant(self.font)
+            tight = m.measured is not None and m.spread <= ITALIC_SIGN_SPREAD
+            lean = m.measured if tight else shape_slant(self.font)  # a script often has no straight stems
         except Exception:
             return None
-        if stored >= 0 or m.measured is None or m.measured > -UPRIGHT_LIMIT or m.spread > ITALIC_SIGN_SPREAD:
+        if stored >= 0 or lean is None or lean > -UPRIGHT_LIMIT:
             return None
-        return round(stored, 2) if abs(stored - m.measured) <= STORED_BACKED_WITHIN else None
+        # A Regular that leans is usually a script, too uneven to measure well: a rough match is enough to leave it alone.
+        within = STORED_BACKED_WITHIN if self.is_italic else max(-stored, -lean) / 2
+        return round(stored, 2) if abs(stored - lean) <= within else None
 
     def _italic_with_a_right_lean(self, angle: float) -> float:
         """A font flagged Italic gets a negative angle. The validators compare the sign, so a positive or zero angle on a
@@ -228,14 +242,15 @@ class FontStyleAnalyzer:
         if angle < 0:
             return angle
         try:
-            from FontCore.core_slant_measure import UPRIGHT_LIMIT, measure_slant
+            from FontCore.core_slant_measure import UPRIGHT_LIMIT, measure_slant, shape_slant
 
             m = measure_slant(self.font)
+            shape = shape_slant(self.font)
         except Exception:
             return angle
         if m.measured is not None and m.measured <= -UPRIGHT_LIMIT and m.spread <= ITALIC_SIGN_SPREAD:
             return round(float(m.measured), 2)
-        if m.measured is not None and m.measured >= UPRIGHT_LIMIT:
+        if (m.measured if m.measured is not None else shape or 0.0) >= UPRIGHT_LIMIT:
             return angle
         return -angle if angle > 0 else angle
 
@@ -245,30 +260,27 @@ class FontStyleAnalyzer:
         path = _font_path(self.font)
         if path:
             texts.append(Path(path).stem.lower())
-        return any(re.search(r"back[\s_-]*slant|\breverse|\bbackward|backslanted", t) for t in texts)
+        return any(re.search(r"back[\s_-]*slant|\breverse|\bbackward|retalic|reclined", t) for t in texts)
 
     def slant_notes(self) -> List[str]:
-        """What the tool could not settle about this font's lean, one line each, for a person to look at.
+        """Where the slope setting and the letters don't match, one line each, for a person to look at.
 
-        The flag and the outlines disagree, or the angle could not be set from evidence. Nothing is guessed or written
-        for these: the notes are the whole report, and a font with none has nothing waiting on anyone."""
-        notes: List[str] = []
-        try:
-            from FontCore.core_slant_measure import UPRIGHT_LIMIT, measure_slant
-
-            m = measure_slant(self.font)
-        except Exception:
-            return notes
-        measured = m.measured
-        tight = measured is not None and m.spread <= 3.0
+        A script that leans and is Regular is normal, so it is only noted when this run took its Italic setting away."""
         if self.is_italic:
             if self._outlines_read_upright():
-                notes.append("flagged Italic but its stem outlines read upright")
-            elif self.italic_angle >= 0 and not self._is_backslant_named():
-                notes.append(f"flagged Italic but the angle is {self.italic_angle:g}: no right lean to base it on")
-        elif not self._slope_free and tight and abs(measured) >= UPRIGHT_NOTE_LEAN:
-            notes.append(f"decided Upright but its stems lean {measured:g} degrees at the default")
-        return notes
+                return ["marked Italic, but its letters are upright"]
+            if self.italic_angle > 0 and not self._is_backslant_named():
+                return ["marked Italic, but its letters lean left"]
+            if self.italic_angle == 0:
+                return ["marked Italic, but no lean was found, so its angle is 0"]
+        elif self._was_italic and not self._slope_free:
+            from FontCore.core_slant_measure import measure_slant, shape_slant
+
+            m = measure_slant(self.font)
+            lean = m.measured if m.measured is not None and m.spread <= ITALIC_SIGN_SPREAD else shape_slant(self.font)
+            if lean is not None and abs(lean) >= UPRIGHT_NOTE_LEAN:
+                return [f"was marked Italic, now Regular: its letters lean {abs(lean):g} degrees, but its style name doesn't say italic"]
+        return []
 
     def _confirmed_stem_angle(self) -> Optional[float]:
         """The stem-edge lean when the stem edges agree among themselves and the centre line of a stem agrees with them.
@@ -341,7 +353,7 @@ class FontStyleAnalyzer:
 
         # Measurement failed or stayed under the floor.
         # Do not zero out a named italic/oblique that already carries a post angle.
-        if self._name_implies_italic() or self._name_implies_oblique():
+        if self.is_italic:
             if "post" in self.font:
                 try:
                     post_angle = float(self.font["post"].italicAngle or 0.0)
@@ -408,44 +420,32 @@ class FontStyleAnalyzer:
         return True
 
     def _analyze_style(self):
-        """Analyze style flags from names; angle stays measurement-driven."""
-        name_oblique = self._name_implies_oblique()
-        name_italic = self._name_implies_italic()
-
-        # Flags follow labels only — measured slant must not mark a Roman italic, and a slanted face
-        # named Regular stays Regular (Italic is a linked alternative to a Regular).
-        # Oblique is slanted too: it gets ITALIC as well as OBLIQUE, the same flags fontnameid writes for
-        # the face's ID2 (Italic). Angle / caret remain honest to outline measurement elsewhere.
-        self._is_oblique = name_oblique
-        self._is_italic = name_italic or name_oblique
+        """The style name decides, never the lean: a leaning script named Regular is Regular, and an upright italic is
+        Italic. Oblique gets ITALIC as well as OBLIQUE, the same flags fontnameid writes."""
+        names = self._style_names()
+        self._is_italic = any(_SLOPE_WORD.search(n) for n in names)
+        self._is_oblique = any(_OBLIQUE_WORD.search(n) for n in names)
 
         # A variable font's slope comes from its tables (fvar, STAT, the italic bits, the names and the instances
         # vote), not from the names alone: an italic variable font named "Regular" keeps its italic flags
-        # (FontCore DECISIONS.md, Area 5). A font with no free axes is static in effect and follows its names.
+        # (FontCore DECISIONS.md, Area 5). A slope word at the end of the filename still makes it Italic.
+        # A font with no free axes is static in effect and follows its names.
         if "fvar" in self.font:
             try:
                 from FontCore.core_variable_traits import analyze_variable_traits
 
-                path = getattr(getattr(getattr(self.font, "reader", None), "file", None), "name", None)
+                path = _font_path(self.font)
                 traits = analyze_variable_traits(self.font, Path(path).stem if path else None)
                 if traits.is_variable and not traits.no_free_axes:
                     self._slope_free = traits.slope == "free"
-                    self._is_italic = traits.slope == "italic"
+                    named = not self._slope_free and bool(_SLOPE_WORD.search(self._filename_style()))
+                    self._is_italic = traits.slope == "italic" or named
                     self._is_oblique = bool(traits.slope_word) and traits.slope_word.lower() == "oblique"
             except Exception:
                 pass  # keep the name-based answer
 
-        # The family-wide decision (core_slope_resolver) settles Upright or Italic when the font and its partner were
-        # compared and the answer is clear. It changes only the italic flag: an Oblique name stays Oblique.
-        decided = _SLOPE_DECISIONS.get(_font_path(self.font) or "")
-        if decided == "italic":
-            self._is_italic = True
-        elif decided == "upright":
-            self._is_italic = False
-            self._is_oblique = False
-
         # Bold: the word "Bold" in the style, nothing else. usWeightClass is not used (a Semibold is often 700
         # too), matching fontnameid, so running one tool after the other does not flip the flags back.
-        # The style records are ID2 and ID17; the full name (ID4) is read only when neither exists.
-        texts = self._name_texts((2, 17)) or self._name_texts((4,))
-        self._is_bold = any(re.search(r"\bbold\b", t) for t in texts)
+        # The slope word is taken out first, so the Bold in BoldItalic is a word of its own.
+        # ID2 counts too: a Semibold can be linked as the bold of its family.
+        self._is_bold = any(re.search(r"\bbold\b", _SLOPE_WORD.sub(" ", n), re.I) for n in names + self._name_texts((2,)))

@@ -5,6 +5,25 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- The style name decides whether a font is Italic, and the lean never does. A slope word makes a font Italic even when its letters stand upright. A leaning script without one is Regular. The list of slope words now includes Slanted, Backslant, Inclined, Reclined, Rotalic, Cursive and short forms such as Ita and Obl.
+- nameID 2 no longer counts as proof of Italic when the font has a nameID 17. FontFixer writes nameID 2 itself, so a wrong Italic flag and a wrong name used to keep each other alive.
+- A Regular that leans keeps the angle it has when its letters roughly show it. Before, it was set to 0.
+- The list at the end of a run shows fonts whose upright or italic setting doesn't match their letters. It no longer says that nothing was changed for them.
+
+### Fixed
+- Names written as one word, such as BoldItalic, BOLDITALIC and BoldOblique, set the italic and bold flags. Before, a font with such a name lost both. Bold is also read from the filename.
+- An empty `.notdef` in an OTF font is drawn. Before, the step failed without a word and the glyph stayed empty.
+- An empty `.notdef` in a TTF font keeps its width when it's drawn. Before, it was set to half an em.
+- An Italic whose letters lean left keeps its positive angle when it has no straight stems to measure.
+- The README and docs say that turning on `USE_TYPO_METRICS` can change how line spacing looks until Ebrium has run.
+
+### Removed
+- The family slant review after a run. In a test on 5,800 fonts, everything it suggested was a mistake the style step had just made, and that step is now fixed.
+- The comparison of upright and italic pairs before a run, so a run starts sooner.
+
 ## [2.2.0] - 2026-12-16
 
 ### Fixed

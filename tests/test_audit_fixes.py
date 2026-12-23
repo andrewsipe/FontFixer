@@ -11,7 +11,6 @@ from fontTools.ttLib import TTFont
 sys.path.insert(0, str(Path(__file__).parent))
 from test_oblique_flags import ROOT, _font  # noqa: E402
 
-from support.family_slant_review import successful_font_paths  # noqa: E402
 from support.font_fixer import FontFixer  # noqa: E402
 from support.handlers.os2_handler import OS2TableHandler  # noqa: E402
 
@@ -50,15 +49,6 @@ def test_a_damaged_font_fixed_in_place_is_quarantined_and_fails_the_run(tmp_path
     result = _run(tmp_path)
     assert result.returncode == 1
     assert not broken.exists() and (tmp_path / "_quarantine" / broken.name).is_file()
-
-
-def test_after_an_output_run_the_family_review_sees_only_the_copies():
-    results = [
-        {"success": True, "file": "fonts/A.ttf", "output_path": "out/A.ttf"},
-        {"success": True, "file": "fonts/B.ttf"},  # nothing to fix, no copy
-    ]
-    assert successful_font_paths(results, outputs_only=True) == [Path("out/A.ttf")]
-    assert successful_font_paths(results) == [Path("out/A.ttf"), Path("fonts/B.ttf")]
 
 
 def test_an_output_folder_keeps_subfolders_and_a_rerun_replaces_its_copy(tmp_path):

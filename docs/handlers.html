@@ -16,7 +16,6 @@
       <nav class="nav" aria-label="Primary">
         <a href="index.html">Home</a>
         <a href="handlers.html" aria-current="page">What it fixes</a>
-        <a href="family-slant.html">Family check</a>
         <a href="flags.html">Options</a>
         <a href="safety.html">Working safely</a>
       </nav>
@@ -34,23 +33,23 @@
     <ol class="steps">
       <li>
         <span class="term">os2</span>
-        Upgrade OS/2 to version 4; set installable embedding; detect monospace (the monospace flags are set when every glyph has one width, never cleared); enable <code>USE_TYPO_METRICS</code>. The WWS bit is left unchanged (name-table claim this tool does not verify). Resolves <code>sxHeight</code> / <code>sCapHeight</code> via cmap (<code>x</code> / <code>H</code>) with uni-name fallbacks. Runs first because style depends on OS/2 v4.
+        Upgrade OS/2 to version 4; set installable embedding; detect monospace (the monospace flags are set when every glyph has one width, never cleared); enable <code>USE_TYPO_METRICS</code>, so apps take line spacing from the typo numbers (Ebrium sets those). The WWS bit is left unchanged (name-table claim this tool does not verify). Resolves <code>sxHeight</code> / <code>sCapHeight</code> via cmap (<code>x</code> / <code>H</code>) with uni-name fallbacks. Runs first because style depends on OS/2 v4.
       </li>
       <li>
         <span class="term">style</span>
         Set the italic and bold flags and the italic angle, and keep them in step across <code>post</code>, <code>hhea</code>, OS/2, <code>head</code> and CFF.
         <ul>
-          <li><strong>Upright or italic</strong> — decided once per run for each family, comparing a font with its partner: STAT first, then the lean of the outlines, then the filename, names and flags. Your flags and names can be wrong after earlier runs, so they only count when nothing stronger decides. A font whose upright isn't in the run stays Italic when its filename and names say so and it leans like the family's other italics. A variable font's slope comes from its own tables (<code>fvar</code>, STAT, instances). Oblique names keep the oblique bit.</li>
-          <li><strong>Angle follows the decision</strong> — Upright gets 0. Italic gets the lean of the stems, negative for a right lean; an angle already in the font stays when the stems agree with it within 1.5°, so a second run changes nothing. A font named Backslant or Reverse may keep a positive angle. A variable font with a free slant or italic axis gets 0: the instance you pick sets its slant. The caret slope and CFF <code>ItalicAngle</code> follow the angle.</li>
-          <li><strong>Check the lean</strong> — when the decision and the outlines disagree (an Upright whose stems lean, an Italic with no right lean to measure), FontFixer changes nothing for that font and lists it at the end of the run to check by eye.</li>
-          <li><strong>Bold bit</strong> — the word “Bold” in the style name only; <code>usWeightClass</code> is not used, matching <code>fontnameid</code>.</li>
+          <li><strong>Upright or italic</strong>: the style name decides, never the lean. A slope word (Italic, Oblique, Slanted, Backslant, Inclined, Reclined, Rotalic, Cursive, Corsiva, Kursiv, or a short form such as Ita or Obl) makes a font Italic, even when its letters stand upright. Without one it's Regular, even when its letters lean, as most scripts do. The style name is the filename after its last hyphen, and nameID 17. Without a nameID 17, it's nameID 2 and the full name. A variable font's slope also comes from its own tables (<code>fvar</code>, STAT, the flags and its instances). Oblique names get the oblique bit too.</li>
+          <li><strong>Angle</strong>: an Italic gets the lean of its stems, negative for a right lean, or 0 when its letters are upright. An angle already in the font stays when the stems agree with it within 1.5°, so a second run changes nothing. An Italic whose letters lean left keeps a positive angle. A Regular gets 0, but a leaning script keeps the angle it has when its letters roughly show it. A variable font that is Regular, or has a free slant or italic axis, gets 0. The caret slope and CFF <code>ItalicAngle</code> follow the angle.</li>
+          <li><strong>Fonts to check</strong>: the end of the run lists each Italic with upright letters, with letters that lean left, or with no lean to measure. It also lists each leaning font that was marked Italic and is now Regular. These follow the rules above like any other font, so check that their style name is right.</li>
+          <li><strong>Bold bit</strong>: the word Bold in the style name, or nameID 2 Bold. Semibold and Extrabold don't count, and <code>usWeightClass</code> isn't used.</li>
           <li><strong>macStyle</strong> — clears only bold/italic bits (does not zero the whole field).</li>
         </ul>
-        Meant to run after <code>os2</code>. Family-relative flag advice is a separate post-pass — see <a href="family-slant.html">Family check</a>.
+        Meant to run after <code>os2</code>.
       </li>
       <li>
         <span class="term">glyph</span>
-        Ensure <code>.notdef</code> is drawn; ensure non-breaking space (U+00A0) matches space width. Independent of the others.
+        Draw <code>.notdef</code> as a box when it's empty, at the width the font gives it (not in variable fonts); ensure non-breaking space (U+00A0) matches space width. Independent of the others.
       </li>
       <li>
         <span class="term">kern</span>
@@ -68,12 +67,6 @@
       </li>
     </ol>
 
-    <h2>Family slant review</h2>
-    <p>
-      After a normal interactive run that includes <code>style</code>, FontFixer surveys families by measured italic angle and may recommend italic/oblique <em>flag</em> fixes when upright vs slanted clusters disagree with current bits. Prompt: Apply all / Review each / Quit. Incomplete, roman-only, or ambiguous families are skipped; angles are not rewritten.
-    </p>
-    <p><a href="family-slant.html">Full family slant rules →</a></p>
-
     <h2>Selecting handlers</h2>
     <p><code>--handlers</code> and <code>--skip-handlers</code> are mutually exclusive. Names are comma-separated. Selection is filtered back into canonical order (os2 → style → glyph → kern → dates).</p>
     <pre><code>fontfixer --handlers os2,style fonts/
@@ -87,13 +80,13 @@ fontfixer --skip-handlers kern fonts/</code></pre>
     </ul>
 
     <div class="callout">
-      <strong>Single pass.</strong> Each font is opened once, all selected handlers run, then the font is written once (unless validate-only / dry-run). Family slant review is a separate interactive step afterward.
+      <strong>Single pass.</strong> Each font is opened once, all selected handlers run, then the font is written once (unless validate-only / dry-run).
     </div>
   </main>
 
   <footer class="site-footer">
     <a href="index.html">← Home</a>
-    · <a href="family-slant.html">Family slant →</a>
+    · <a href="flags.html">Options →</a>
   </footer>
 </body>
 </html>

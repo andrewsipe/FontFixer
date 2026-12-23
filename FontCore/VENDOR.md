@@ -3,7 +3,7 @@
 fontfixer ships a minimal copy of [FontCore](https://github.com/andrewsipe/FontCore)
 so it installs without the full library, a submodule, or a symlink.
 
-**Source:** FontCore 0.23.2 (`v0.23.2`)
+**Source:** FontCore 0.24.0 (`v0.24.0`)
 
 **Do not edit these files here.** Fix them in FontCore, then re-sync.
 
@@ -15,7 +15,6 @@ so it installs without the full library, a submodule, or a symlink.
 - `core_logging_config.py`
 - `core_run_report.py`
 - `core_slant_measure.py`
-- `core_slope_resolver.py`
 - `core_variable_traits.py`
 
 ## Refresh

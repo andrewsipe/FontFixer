@@ -99,7 +99,7 @@ class FontFixResult:
     changes: dict[str, dict[str, Any]] = field(default_factory=dict)
     errors: list[str] = field(default_factory=list)
 
-    # What the style handler could not settle about the font's lean (see FontStyleAnalyzer.slant_notes)
+    # Where the slope setting and the letters do not match (see FontStyleAnalyzer.slant_notes)
     slant_notes: list[str] = field(default_factory=list)
 
     # Quarantine info

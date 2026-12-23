@@ -3,7 +3,6 @@
 fontTools stamps head.modified with the current time on every save unless the
 font was opened with recalcTimestamp=False (even a save with no edits). This
 test fails when a TTFont(...) call in the listed sources omits the flag.
-Read-only opens are allowed only if listed in READ_ONLY as (file, function).
 """
 
 import ast
@@ -12,7 +11,6 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 GLOBS = ['support/*.py', 'support/handlers/*.py']
-READ_ONLY = [('support/family_slant_review.py', 'load_family_member')]
 
 
 def _calls(path):
@@ -48,7 +46,7 @@ class TimestampGuard(unittest.TestCase):
             for path in sorted(ROOT.glob(pattern)):
                 rel = path.relative_to(ROOT).as_posix()
                 for lineno, scope, safe in _calls(path):
-                    if not safe and (rel, scope) not in READ_ONLY:
+                    if not safe:
                         offenders.append(f"{rel}:{lineno} in {scope}()")
         self.assertEqual(offenders, [], "TTFont() without recalcTimestamp=False")
 

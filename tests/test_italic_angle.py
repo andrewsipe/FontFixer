@@ -65,8 +65,9 @@ def test_a_sheared_font_measures_its_angle_with_the_right_sign(degrees):
     assert measured == pytest.approx(-degrees, abs=0.6)  # forward lean is negative
 
 
-def test_a_backslanted_font_that_is_not_flagged_italic_is_zero():
-    assert angle(font(shear_degrees=-10.0, style="Backslanted")) == 0.0
+def test_a_left_leaning_font_is_zero_unless_its_name_says_backslanted():
+    assert angle(font(shear_degrees=-10.0, style="Left")) == 0.0
+    assert angle(font(shear_degrees=-10.0, style="Backslanted")) == pytest.approx(10.0, abs=0.6)
 
 
 def test_a_font_with_only_n_is_not_guessed_from_the_diagonal():
@@ -243,6 +244,15 @@ def test_an_italic_whose_stems_lean_left_keeps_its_positive_angle():
     assert angle(f) > 0
 
 
+def test_a_left_leaning_italic_with_no_straight_stems_keeps_its_positive_angle(monkeypatch):
+    from FontCore import core_slant_measure
+
+    f = font(shear_degrees=-12.0, glyphs=("H", "I", "N"), style="Italic")
+    f["post"].italicAngle = 11.16
+    monkeypatch.setattr(core_slant_measure, "measure_slant", lambda font: core_slant_measure.SlantMeasure(None, 0, 0.0))
+    assert angle(f) > 0
+
+
 def test_an_italic_whose_outlines_read_upright_loses_a_stale_angle_and_is_noted():
     # One italic: flagged Italic, stored +3.07, stems upright. The outlines are the evidence, so the stale angle goes to 0 and
     # the note says the flag and the outlines do not agree.
@@ -250,14 +260,14 @@ def test_an_italic_whose_outlines_read_upright_loses_a_stale_angle_and_is_noted(
     f["post"].italicAngle = 3.07
     a = FontStyleAnalyzer(f)
     assert a.italic_angle == 0.0
-    assert any("read upright" in n for n in a.slant_notes())
+    assert any("letters are upright" in n for n in a.slant_notes())
 
 
 def test_an_italic_with_angle_zero_and_nothing_to_read_stays_zero_and_is_noted():
     f = font(glyphs=("N",), style="Italic")
     a = FontStyleAnalyzer(f)
     assert a.italic_angle == 0.0
-    assert any("no right lean" in n for n in a.slant_notes())
+    assert any("no lean was found" in n for n in a.slant_notes())
 
 
 def test_a_font_named_backslant_and_flagged_italic_keeps_a_positive_angle():
@@ -265,11 +275,20 @@ def test_a_font_named_backslant_and_flagged_italic_keeps_a_positive_angle():
     assert angle(f) == pytest.approx(15.0, abs=0.6)
 
 
-def test_an_upright_whose_stems_lean_is_noted_and_written_as_zero():
+def test_a_leaning_regular_is_noted_only_when_it_was_marked_italic():
     f = font(shear_degrees=15.0, glyphs=("H", "I", "N"), style="Regular")
+    assert FontStyleAnalyzer(f).slant_notes() == []  # a script that leans is a normal Regular
+    f["OS/2"].fsSelection |= 1
+    assert any("now Regular" in n and "15" in n for n in FontStyleAnalyzer(f).slant_notes())
+
+
+def test_a_leaning_regular_keeps_a_stored_angle_its_letters_show():
+    f = font(shear_degrees=15.0, glyphs=("H", "I", "N"), style="Regular")
+    f["post"].italicAngle = -14.5
     a = FontStyleAnalyzer(f)
-    assert a.italic_angle == 0.0
-    assert any("decided Upright" in n and "15" in n for n in a.slant_notes())
+    assert a.italic_angle == -14.5 and not a.is_italic
+    f["post"].italicAngle = -3.0  # the letters say otherwise
+    assert FontStyleAnalyzer(f).italic_angle == 0.0
 
 
 def test_a_clean_italic_and_a_clean_upright_have_nothing_to_note():
