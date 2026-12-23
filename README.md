@@ -14,9 +14,12 @@ Fonts collected from different places often carry small technical mistakes: an i
 - **Bold.** Sets the bold flag when the style name has the word Bold. Semibold and Extrabold don't count.
 - **Width number.** Sets it from a standard width word in the filename, such as Condensed or Extended, when the font still says normal width. Menus use it to sort a family.
 - **Compatibility settings.** Brings older fonts up to date so apps read them consistently, and marks monospaced fonts as monospaced. It never removes the monospace marking a font already has.
+- **Embedding permission.** Sets every font to “installable”, the most open setting. See the note below.
 - **Small glyph fixes.** Draws the placeholder glyph when it's empty, at the width the font gives it, and makes the non-breaking space as wide as a normal space.
 - **Old kerning.** Removes an outdated kerning table when the font already has modern kerning.
 - **Created and modified dates.** Repairs dates saved the wrong way (as a Unix time, the warning fontTools shows as "'created' timestamp seems very low"), keeping the real date when there is one.
+
+**Embedding permission is always changed.** Each font has a setting (`fsType`) where its maker says how it may be embedded in documents, such as preview only or not at all. FontFixer replaces it with “installable” and doesn't keep the old value. This changes only the setting, not your rights: the font's license still decides what you may do. Check the license before you share a font or a document with the font inside. To keep the setting, run with `--skip-handlers os2`, which also leaves out the other fixes in that step.
 
 **Run whole families together.** The comparison only sees the fonts in the run. An italic that is run without its upright is judged by its name and its lean alone, which is less certain. Subfolders don't matter: a family can be spread over many of them.
 
@@ -72,7 +75,7 @@ FontFixer works in five steps, always in this order. `--handlers` runs only some
 
 | Step | What it does |
 |---|---|
-| `os2` | Updates the OS/2 table to version 4, allows the font to be embedded, detects monospace, and turns on `USE_TYPO_METRICS` |
+| `os2` | Updates the OS/2 table to version 4, sets the embedding permission to installable, whatever it was before, sets the width number, detects monospace, and turns on `USE_TYPO_METRICS` |
 | `style` | Decides Upright or Italic by comparing each font with the upright of its family, then sets the italic and bold flags, the italic angle, the caret slope, CFF `ItalicAngle` and the short style name (nameID 2) to match. Bold comes from the style name. A variable font with a free slant or italic axis gets angle 0 |
 | `glyph` | Draws `.notdef` if it's empty (not in variable fonts), and gives the no-break space (U+00A0) the width of a space |
 | `kern` | Removes the legacy `kern` table when the GPOS table already has kerning |
