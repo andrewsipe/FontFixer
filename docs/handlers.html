@@ -80,16 +80,19 @@
       <tbody>
         <tr><td>It leans 3° or more, and at least 2.5° away from its upright, on clean stems</td><td>Italic, whatever its name</td><td>No</td></tr>
         <tr><td>It is named Italic, Oblique, Cursive or similar, and has an upright</td><td>Italic, even with upright letters</td><td>Only with upright letters, a left lean its name doesn't mention, or no lean to measure</td></tr>
-        <tr><td>It is named Italic and leans, and only other weights of its family are upright</td><td>Italic</td><td>No</td></tr>
+        <tr><td>It is named Italic and has no upright of its own weight, but leans 3° or more, and at least 2.5° more than the most upright font of its family, which leans less than 3°. Static and variable fonts are compared with each other here</td><td>Italic</td><td>No</td></tr>
+        <tr><td>It is named Italic, but leans about as much as the rest of its family</td><td>Regular</td><td>Yes, its name may be wrong</td></tr>
+        <tr><td>It is named Italic and leans more, but the whole family leans</td><td>Regular</td><td>Yes</td></tr>
+        <tr><td>It is named Italic and hardly leans, and only other weights of its family are upright</td><td>Regular</td><td>Yes</td></tr>
         <tr><td>It seems to lean away from its upright, but its stems don't agree (swashes, ornaments)</td><td>Regular</td><td>Yes</td></tr>
         <tr><td>It is named Italic and stands upright, and its partner leans</td><td>Both keep their slope settings</td><td>Yes, the names may be swapped</td></tr>
-        <tr><td>It is named Italic, and there is no upright in the run</td><td>Regular</td><td>Yes</td></tr>
+        <tr><td>It is named Italic, and the run has no other font of its family, or only more italics</td><td>Regular</td><td>Yes</td></tr>
         <tr><td>A script, or a family where every font leans the same</td><td>Regular</td><td>Only when it was marked Italic</td></tr>
       </tbody>
     </table>
     <p>
       In a family with several leans and no true upright, the most upright font is the Regular, with angle 0. Variable fonts are paired by name
-      and axes instead, and STAT decides before the lean does. A variable font with no upright in the run is Regular too.
+      and axes first, and STAT decides before the lean does. A variable italic without such a pair follows the same family rules as a static one.
     </p>
     <div class="callout warn">
       <strong>Run whole families together.</strong> FontFixer only compares the fonts in the run. If you run an italic on its own, it becomes Regular.

@@ -47,7 +47,7 @@ def test_a_leaning_cut_is_italic_whatever_its_name(tmp_path, monkeypatch, capsys
 def test_without_an_upright_an_italic_or_a_script_is_regular(tmp_path, monkeypatch, capsys):
     got, text = run(tmp_path, monkeypatch, capsys, {"Probe-Italic": (12, -12, True), "Doodad-Script": (20, -20, False)})
     assert got == {"Probe-Italic": (False, -12, "Regular"), "Doodad-Script": (False, -20, "Regular")}
-    assert "Probe-Italic.ttf: named Italic, but there's no upright to compare it with" in text
+    assert "Probe-Italic.ttf: named Italic, but this run has no upright of its family to compare it with. It's set to Regular" in text
 
 
 def test_the_most_upright_of_a_leaning_family_gets_angle_0(tmp_path, monkeypatch, capsys):

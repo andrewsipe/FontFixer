@@ -7,15 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-FontCore 0.25.0 vendored (see `FontCore/VENDOR.md`).
+FontCore 0.26.0 vendored (see `FontCore/VENDOR.md`).
 
 ### Changed
 - FontFixer compares each font with the upright of its family again, and this decides what is Italic. The name-only rule of 3.0.0 is gone. It made slanted cuts Regular when their names weren't on its list, such as Turbo, Back or Left.
 - The upright is now found by the words left over in the name, so there's no list of slope words to keep. It can sit in any folder of the run. Before 3.0.0, only fonts in one folder were compared.
+- A font named Italic without an upright of its own weight is compared with the most upright font of its family, static or variable. It's Italic when it clearly leans more than that upright.
 - A font named Italic with no upright in the run is Regular, and is listed at the end. Run whole families together.
 - The most upright font of a leaning family gets angle 0.
 
 ### Added
+- The list at the end says why an italic was set to Regular: its family isn't in the run, it leans like the rest of its family so its name may be wrong, its whole family leans, or its letters hardly lean.
 - The list at the end shows pairs that may be named the wrong way round: the one named Italic stands upright, and the other leans. Their slope settings aren't changed.
 - A slanted cut found by its lean gets the measured lean of its stems as its angle.
 

@@ -300,10 +300,8 @@ class FontStyleAnalyzer:
                 return ["marked Italic, but its letters lean left"]
             if self.italic_angle == 0:
                 return ["marked Italic, but no lean was found, so its angle is 0"]
-        elif d is not None and d.role == "lone" and d.partner:
-            return [f"leans away from {Path(d.partner).name}, but its stems don't show a clear slant, so it's Regular"]
-        elif d is not None and d.role == "lone" and (d.slope == "italic" or "filename" in d.differs):
-            return ["named Italic, but there's no upright to compare it with, so it's Regular"]
+        elif d is not None and d.role == "lone" and (d.partner or d.slope == "italic" or "filename" in d.differs):
+            return [f"{d.reasons[-1]}. It's set to Regular"]
         elif self._was_italic and not self._slope_free:
             from FontCore.core_slant_measure import measure_slant, shape_slant
 
