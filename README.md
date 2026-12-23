@@ -12,6 +12,7 @@ Fonts collected from different places often carry small technical mistakes: an i
 
 - **Upright or italic.** Compares each font with the upright of its family, then sets the italic flag, the italic angle and the text cursor's slant to match. A font that leans away from its upright is Italic, whatever it's called: Italic, Slanted, Back or Turbo. With no upright in the run, a font is Italic only when it's named Italic and its letters lean. Everything else is Regular, as most scripts are.
 - **Bold.** Sets the bold flag when the style name has the word Bold. Semibold and Extrabold don't count.
+- **Width number.** Sets it from a standard width word in the filename, such as Condensed or Extended, when the font still says normal width. Menus use it to sort a family.
 - **Compatibility settings.** Brings older fonts up to date so apps read them consistently, and marks monospaced fonts as monospaced. It never removes the monospace marking a font already has.
 - **Small glyph fixes.** Draws the placeholder glyph when it's empty, at the width the font gives it, and makes the non-breaking space as wide as a normal space.
 - **Old kerning.** Removes an outdated kerning table when the font already has modern kerning.
@@ -19,7 +20,7 @@ Fonts collected from different places often carry small technical mistakes: an i
 
 **Run whole families together.** The comparison only sees the fonts in the run. An italic that is run without its upright is judged by its name and its lean alone, which is less certain. Subfolders don't matter: a family can be spread over many of them.
 
-The list at the end of a run shows the fonts worth a look. Two of them may be named the wrong way round, an italic may have upright letters, or a font named Italic may not be one. It also lists families whose weight numbers are out of order, such as a Bold with the same number as its Regular. FontFixer doesn't change those numbers.
+The list at the end of a run shows the fonts worth a look. Two of them may be named the wrong way round, an italic may have upright letters, or a font named Italic may not be one. It also lists families whose weight numbers are out of order, such as a Bold with the same number as its Regular, and families whose width numbers are. FontFixer doesn't change the numbers it lists.
 
 ## Install
 

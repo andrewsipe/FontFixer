@@ -388,13 +388,13 @@ def parse_and_validate_arguments() -> ProcessingConfig:
 # ============================================================================
 
 
-def resolve_slope_decisions(config: ProcessingConfig, font_paths: list[Path]) -> tuple[dict, list[str]]:
+def resolve_slope_decisions(config: ProcessingConfig, font_paths: list[Path]) -> tuple[dict, dict[str, list[str]]]:
     """Compare the fonts of the run with the uprights of their families, before any of them is changed. Returns
-    absolute path -> SlopeDecision, and a line for each family whose weight numbers are out of order."""
+    absolute path -> SlopeDecision, and a line for each family whose weight or width numbers are out of order."""
     if config.enabled_handlers is not None and HANDLER_STYLE.full_name not in config.enabled_handlers:
-        return {}, []
+        return {}, {}
     try:
-        from FontCore.core_slope_resolver import gather_evidence, resolve_slopes, weight_order_notes
+        from FontCore.core_slope_resolver import gather_evidence, resolve_slopes, weight_order_notes, width_order_notes
 
         paths = [os.path.abspath(p) for p in font_paths]
         if config.num_workers > 1 and len(paths) > 64:
@@ -403,15 +403,15 @@ def resolve_slope_decisions(config: ProcessingConfig, font_paths: list[Path]) ->
         else:
             evidence = [gather_evidence(p) for p in paths]
         decisions = {d.path: d for d in resolve_slopes(evidence)}
-        weight_notes = weight_order_notes(evidence)
+        notes = {"weight": weight_order_notes(evidence), "width": width_order_notes(evidence)}
     except Exception as exc:  # the comparison must never stop a run
         cs.StatusIndicator("warning").add_message(
             f"Couldn't compare the fonts with their uprights, so their names decide: {type(exc).__name__}: {exc}"
         ).emit(console)
-        return {}, []
+        return {}, {}
     paired = sum(d.role in ("pair", "group") and d.slope == "italic" for d in decisions.values())
     cs.StatusIndicator("info").add_message(f"Matched {cs.fmt_count(paired)} italic(s) with an upright").emit(console)
-    return decisions, weight_notes
+    return decisions, notes
 
 
 def process_font_wrapper(args: Tuple) -> Dict:
@@ -517,7 +517,7 @@ def main():
     display_preflight_info(config, font_paths)
 
     cs.emit("")
-    decisions, weight_notes = resolve_slope_decisions(config, font_paths)
+    decisions, number_notes = resolve_slope_decisions(config, font_paths)
     cs.StatusIndicator("info").add_message(
         f"Processing with {cs.fmt_count(config.num_workers)} worker(s)..."
     ).emit(console)
@@ -527,7 +527,7 @@ def main():
     results = process_all_fonts(config, font_paths, decisions)
 
     # Display summary
-    display_summary(config, results, weight_notes)
+    display_summary(config, results, number_notes)
 
     if any(not r.get("success") for r in results):
         sys.exit(EXIT_FAILURE)
@@ -703,7 +703,7 @@ def _process_parallel(config: ProcessingConfig, font_paths: list[Path], decision
     return results
 
 
-def display_summary(config: ProcessingConfig, results: list[Dict], weight_notes: list[str]):
+def display_summary(config: ProcessingConfig, results: list[Dict], number_notes: dict[str, list[str]]):
     """Display processing summary."""
     stats = _calculate_statistics(results)
 
@@ -725,7 +725,8 @@ def display_summary(config: ProcessingConfig, results: list[Dict], weight_notes:
         _display_handler_statistics(stats.handler_changed_counts, stats.handler_unchanged_counts, preview=config.validate_only)
 
     _display_slant_notes(results)
-    _display_weight_notes(weight_notes)
+    _display_number_notes("weight", "A heavier weight", number_notes)
+    _display_number_notes("width", "A wider style", number_notes)
 
     # Show failed files if any
     if stats.failed > 0:
@@ -745,14 +746,15 @@ def _display_slant_notes(results: list[Dict]) -> None:
         cs.emit(f"  {name}: {'; '.join(notes)}", console=console)
 
 
-def _display_weight_notes(notes: list[str]) -> None:
-    """The families whose weight numbers are out of order."""
+def _display_number_notes(kind: str, higher: str, number_notes: dict[str, list[str]]) -> None:
+    """The families whose weight or width numbers are out of order."""
+    notes = number_notes.get(kind)
     if not notes:
         return
     cs.emit("", console=console)
     cs.StatusIndicator("warning").add_message(
-        f"{cs.fmt_count(len(notes))} family(s) with weight numbers to check. A heavier weight should have a higher number. FontFixer "
-        "doesn't change them:"
+        f"{cs.fmt_count(len(notes))} family(s) with {kind} numbers to check. {higher} should have a higher number. FontFixer "
+        "doesn't change these:"
     ).emit(console)
     for note in notes:
         cs.emit(f"  {note}", console=console)

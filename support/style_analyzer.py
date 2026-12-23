@@ -68,7 +68,7 @@ def set_slope_decision(decision) -> None:
     _SLOPE_DECISION = decision
 
 
-def _font_path(font) -> Optional[str]:
+def font_path(font) -> Optional[str]:
     path = getattr(getattr(getattr(font, "reader", None), "file", None), "name", None)
     return os.path.abspath(path) if isinstance(path, str) else None
 
@@ -87,7 +87,7 @@ class FontStyleAnalyzer:
     def __init__(self, font: TTFont):
         self.font = font
         self._slope_free = False
-        path = _font_path(font)
+        path = font_path(font)
         d = _SLOPE_DECISION
         self._decision = d if d is not None and path and os.path.abspath(d.path) == path else None
         # read now: the style handler rewrites the flags before slant_notes() is asked
@@ -150,7 +150,7 @@ class FontStyleAnalyzer:
 
     def _filename_style(self) -> str:
         """The filename after the last hyphen, "" when there is none."""
-        stem = Path(_font_path(self.font) or "").stem
+        stem = Path(font_path(self.font) or "").stem
         return stem.rpartition("-")[2] if "-" in stem else ""
 
     def _style_names(self) -> List[str]:
@@ -274,7 +274,7 @@ class FontStyleAnalyzer:
     def _is_backslant_named(self) -> bool:
         """The names or the filename say the lean is backward on purpose (Backslant, Reverse), so a positive angle is right."""
         texts = list(self._style_name_strings())
-        path = _font_path(self.font)
+        path = font_path(self.font)
         if path:
             texts.append(Path(path).stem.lower())
         return any(re.search(r"back[\s_-]*slant|\breverse|\bbackward|retalic|reclined", t) for t in texts)
@@ -463,7 +463,7 @@ class FontStyleAnalyzer:
             try:
                 from FontCore.core_variable_traits import analyze_variable_traits
 
-                path = _font_path(self.font)
+                path = font_path(self.font)
                 traits = analyze_variable_traits(self.font, Path(path).stem if path else None)
                 if traits.is_variable and not traits.no_free_axes:
                     self._slope_free = traits.slope == "free"
@@ -483,4 +483,4 @@ class FontStyleAnalyzer:
         # The same rule fontnameid uses, so running one tool after the other does not flip the flags back.
         from FontCore.core_slope_resolver import is_bold
 
-        self._is_bold = is_bold(self.font, _font_path(self.font) or "")
+        self._is_bold = is_bold(self.font, font_path(self.font) or "")

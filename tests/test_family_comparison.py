@@ -57,6 +57,14 @@ def test_weight_numbers_out_of_order_are_listed_and_not_changed(tmp_path, monkey
     assert f"Probe-Bold.ttf has weight number {number}, and the lighter Probe-Regular.ttf has {number}" in text
 
 
+def test_a_standard_width_word_sets_the_width_number_and_other_words_are_listed(tmp_path, monkeypatch, capsys):
+    fonts = {f"Probe-{s}": (0, 0, False) for s in ("Regular", "Condensed", "Narrow")}
+    _, text = run(tmp_path, monkeypatch, capsys, fonts)
+    assert [TTFont(tmp_path / f"{f}.ttf")["OS/2"].usWidthClass for f in fonts] == [5, 3, 5]
+    assert "Probe-Regular.ttf has width number 5, and the narrower Probe-Narrow.ttf has 5" in text
+    assert "Condensed.ttf has width number" not in text
+
+
 def test_the_most_upright_of_a_leaning_family_gets_angle_0(tmp_path, monkeypatch, capsys):
     got, _ = run(tmp_path, monkeypatch, capsys, {"Probe-Regular": (5, -5, False), "Probe-Slanted": (15, 0, False)})
     assert got == {"Probe-Regular": (False, 0, "Regular"), "Probe-Slanted": (True, -15, "Italic")}

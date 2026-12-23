@@ -5,6 +5,12 @@ All notable changes to FontFixer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Width number:** a font that still says normal width gets the right number when its filename has a standard width word, such as Condensed, SemiExtended or UltraCondensed. Menus use this number to sort a family. A font with any other number keeps it, and variable fonts aren't changed.
+- The end of a run lists families whose width numbers are out of order, such as a Narrow with the same number as the normal width. They aren't changed.
+
 ## [3.2.0] - 2026-12-23
 
 FontCore 0.27.0 vendored (see `FontCore/VENDOR.md`).

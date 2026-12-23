@@ -17,10 +17,13 @@ except ImportError:
     TTLibError = Exception
     Panose = None
 
+from FontCore.core_slope_resolver import width_number
+
 from .base_handler import TableHandler
 from ..data_models import HANDLER_OS2
 from ..bitfield import FS_SELECTION
 from ..decorators import conditional_fix
+from ..style_analyzer import font_path
 
 
 class OS2TableHandler(TableHandler):
@@ -30,6 +33,7 @@ class OS2TableHandler(TableHandler):
     Responsibilities:
     - Table version management (upgrade to version 4)
     - Embedding permissions (fsType = 0 for installable)
+    - Width number for a standard width word in the filename (usWidthClass)
     - Width classification (monospace detection, xAvgCharWidth)
     - Selection flags (USE_TYPO_METRICS; WWS left unchanged)
     - Metrics (sxHeight, sCapHeight, ulCodePageRange)
@@ -311,6 +315,8 @@ class OS2TableHandler(TableHandler):
             lambda v: (v == 0, f"Current: {v}, Expected: 0 (installable fonts)"),
         )
 
+        self.validate_condition("width_number", self._validate_width_number, "width number")
+
         # Monospace validation
         self.validate_condition(
             "monospace_consistent",
@@ -326,6 +332,15 @@ class OS2TableHandler(TableHandler):
         )
 
         return self.validations
+
+    def _expected_width_number(self) -> int:
+        """The width number for a standard width word in the filename. A variable font's words name its axes, not its width."""
+        stored = self.font["OS/2"].usWidthClass
+        return stored if "fvar" in self.font else width_number(font_path(self.font) or "", stored)
+
+    def _validate_width_number(self) -> Tuple[bool, str]:
+        stored, expected = self.font["OS/2"].usWidthClass, self._expected_width_number()
+        return (stored == expected, f"Current: {stored}, Expected: {expected}")
 
     def _validate_monospace_flags(self) -> Tuple[bool, str]:
         """Helper: validate monospace flags consistency."""
@@ -402,6 +417,7 @@ class OS2TableHandler(TableHandler):
             [
                 self._fix_version(),
                 self._fix_fstype(),
+                self._fix_width_number(),
                 self._fix_monospace(),
                 self._fix_fsselection_flags(),
             ]
@@ -514,6 +530,14 @@ class OS2TableHandler(TableHandler):
 
         os2.fsType = 0
         self._track_change("fsType", old_fstype, 0, True)
+        return True
+
+    @conditional_fix("width_number")
+    def _fix_width_number(self) -> bool:
+        """Set usWidthClass from the filename's width word."""
+        os2 = self.font["OS/2"]
+        old, os2.usWidthClass = os2.usWidthClass, self._expected_width_number()
+        self._track_change("usWidthClass", old, os2.usWidthClass, True)
         return True
 
     @conditional_fix("monospace_consistent")

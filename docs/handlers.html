@@ -33,7 +33,7 @@
     <ol class="steps">
       <li>
         <span class="term">os2</span>
-        Upgrade OS/2 to version 4; set installable embedding; detect monospace (the monospace flags are set when every glyph has one width, never cleared); enable <code>USE_TYPO_METRICS</code>, so apps take line spacing from the typo numbers (Ebrium sets those). The WWS bit is left unchanged (name-table claim this tool does not verify). Resolves <code>sxHeight</code> / <code>sCapHeight</code> via cmap (<code>x</code> / <code>H</code>) with uni-name fallbacks. Runs first because style depends on OS/2 v4.
+        Upgrade OS/2 to version 4; set installable embedding; detect monospace (the monospace flags are set when every glyph has one width, never cleared); enable <code>USE_TYPO_METRICS</code>, so apps take line spacing from the typo numbers (Ebrium sets those). Sets the width number (<code>usWidthClass</code>) when it's still 5 (normal) and the filename's style has a standard width word: <code>Condensed</code>, <code>Expanded</code> or <code>Extended</code>, alone or with Semi, Extra or Ultra. Other words, such as Narrow, aren't changed. The end of the run lists the families where they're out of order. The WWS bit is left unchanged (name-table claim this tool does not verify). Resolves <code>sxHeight</code> / <code>sCapHeight</code> via cmap (<code>x</code> / <code>H</code>) with uni-name fallbacks. Runs first because style depends on OS/2 v4.
       </li>
       <li>
         <span class="term">style</span>
